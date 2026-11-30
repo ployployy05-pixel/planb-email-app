@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import smtplib
 import urllib.request
@@ -28,26 +29,46 @@ GITHUB_RAW_BASE = (
 CREDENTIAL_DRIVE_URL_DEFAULT = "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC"
 EXCLUSIVE_CAMPAIGN_DRIVE_URL = "https://drive.google.com/drive/u/0/folders/1UVjdcX7iqZQzsMvf2frsBkLnH1foX9ZV"
 
+
+def _get_secret_or_env(key, default=""):
+  try:
+    if key in st.secrets:
+      return str(st.secrets[key])
+  except Exception:
+    pass
+  return str(os.getenv(key, default))
+
+
 # ==========================================
 # CREDENTIALS & SECRETS (กำหนดค่าเป็น Plan B Media เป็นหลัก)
 # ==========================================
 PLANB_EMAIL = "wichayada.ph@planbmedia.co.th"
-GMAIL_USER = st.secrets.get("GMAIL_USER", "ployployy05@gmail.com")
-GMAIL_APP_PASS = st.secrets.get("EMAIL_PASSWORD", "rdscfamzjpofgscg").replace(
-    " ", ""
+GMAIL_USER = _get_secret_or_env("GMAIL_USER", "ployployy05@gmail.com").strip()
+GMAIL_APP_PASS = (
+    _get_secret_or_env("EMAIL_PASSWORD", "rdscfamzjpofgscg")
+    .replace(" ", "")
+    .strip()
 )
-GEMINI_API_KEY = st.secrets.get("GEMINI_API_KEY", "").strip()
+GEMINI_API_KEY = _get_secret_or_env("GEMINI_API_KEY", "").strip()
 
 
 def get_csv_url(sheet_url):
-    try:
-        sheet_id_match = re.search(r"/d/([a-zA-Z0-9-_]+)", sheet_url)
-        sheet_id = sheet_id_match.group(1) if sheet_id_match else sheet_url
-        gid_match = re.search(r"gid=([0-9]+)", sheet_url)
-        gid = gid_match.group(1) if gid_match else "0"
-        return f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
-    except Exception:
-        return None
+  try:
+    sheet_id_match = re.search(r"/d/([a-zA-Z0-9-_]+)", sheet_url)
+    sheet_id = sheet_id_match.group(1) if sheet_id_match else sheet_url
+    gid_match = re.search(r"gid=([0-9]+)", sheet_url)
+    gid = gid_match.group(1) if gid_match else "0"
+    return f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv&gid={gid}"
+  except Exception:
+    return None
+
+
+@st.cache_data(ttl=300)
+def load_sheet_dataframe(sheet_url):
+  csv_url = get_csv_url(sheet_url)
+  if not csv_url:
+    return pd.DataFrame()
+  return pd.read_csv(csv_url)
 
 
 # ==========================================
@@ -56,17 +77,34 @@ def get_csv_url(sheet_url):
 MEDIA_FOLDERS = {
     "The 20": {
         "title": "The 20",
-        "description": "สื่อดิจิทัล DOOH ยาวที่สุดในโลก 2.5 กม. บนทางด่วน CBD เหมาะกับ Tech, ยานยนต์, แบรนด์ใหญ่ระดับองค์กร, สถาบันการเงิน, พลังงาน ที่ต้องการ Impact สูง",
-        "subject": '[Plan B Media] OUTDOOR TRENDS: สื่อใหม่ล่าสุด "The 20" สัมผัสประสบการณ์ใหม่กับ DOOH ที่ยาวที่สุดในโลก',
-        "drive_link": "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC",
+        "description": (
+            "สื่อดิจิทัล DOOH ยาวที่สุดในโลก 2.5 กม. บนทางด่วน CBD เหมาะกับ"
+            " Tech, ยานยนต์, แบรนด์ใหญ่ระดับองค์กร, สถาบันการเงิน, พลังงาน"
+            " ที่ต้องการ Impact สูง"
+        ),
+        "subject": (
+            '[Plan B Media] OUTDOOR TRENDS: สื่อใหม่ล่าสุด "The 20"'
+            " สัมผัสประสบการณ์ใหม่กับ DOOH ที่ยาวที่สุดในโลก"
+        ),
+        "drive_link": (
+            "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC"
+        ),
         "body_intro": """สวัสดีค่ะ {{Sale name}} ขอแนะนำสื่อ <b>The 20</b> สื่อดิจิทัลใหม่ล่าสุด จาก Plan B เพื่อเฉลิมฉลองครบรอบ 20 ปีของเรา โดยสื่อนี้ได้พลิกโฉม ป้ายโฆษณา Serie Poles เดิม ให้กลายเป็น จอ LED กว่า 74 จอ ที่เรียงรายตลอดเส้นทางยาวกว่า 2.5 กม. บนทางด่วนพิเศษเฉลิมมหานคร ใจกลาง Prime CBD""",
         "images": ["the20_1.jpg", "the20_2.jpg", "the20_3.jpg"],
     },
     "Central Network [New Package]": {
         "title": "Central Network [New Package]",
-        "description": "สื่อในห้างสรรพสินค้า CentralWorld ทั่วประเทศ เหมาะกับ แฟชั่น, เครื่องสำอาง, รองเท้า, ร้านค้า Retail, FMCG, สกินแคร์, ความงาม",
-        "subject": "[Plan B Media] อัปเกรด Central Network ใหม่ – สื่อในห้างครอบคลุมทั่วประเทศ พร้อมสื่อใหม่ใจกลาง CentralWorld",
-        "drive_link": "https://drive.google.com/drive/folders/1jKRJBAlKcpauiUaNxTC0CuzK67_D6uOU",
+        "description": (
+            "สื่อในห้างสรรพสินค้า CentralWorld ทั่วประเทศ เหมาะกับ แฟชั่น,"
+            " เครื่องสำอาง, รองเท้า, ร้านค้า Retail, FMCG, สกินแคร์, ความงาม"
+        ),
+        "subject": (
+            "[Plan B Media] อัปเกรด Central Network ใหม่ –"
+            " สื่อในห้างครอบคลุมทั่วประเทศ พร้อมสื่อใหม่ใจกลาง CentralWorld"
+        ),
+        "drive_link": (
+            "https://drive.google.com/drive/folders/1jKRJBAlKcpauiUaNxTC0CuzK67_D6uOU"
+        ),
         "body_intro": """สวัสดีค่ะ ทางเราขอแนะนำแพ็กเกจ <b>Central Network</b> ที่อัปเกรดครั้งใหญ่ โดยเปิดตัว CentralWorld 360 – สื่อดิจิทัลใหม่ล่าสุดในรูปแบบ จอ LED ทรงโค้งแบบ Tower Wraparound บริเวณลิฟต์แก้ว CentralWorld""",
         "images": [
             "central_w360_1.jpg",
@@ -76,61 +114,94 @@ MEDIA_FOLDERS = {
     },
     "The Skyline": {
         "title": "The Skyline",
-        "description": "ป้ายภาพนิ่งขนาดใหญ่ทางเข้าสนามบินสุวรรณภูมิ เหมาะกับ สินค้าพรีเมียม, ท่องเที่ยว, โรงแรม, สายการบิน, อสังหาริมทรัพย์, ลักชัวรี",
-        "subject": "[Plan B Media] OUTDOOR TRENDS: โอกาสเข้าถึงกลุ่มผู้บริโภคระดับพรีเมียม ด้วยสื่อใหม่ ‘THE SKYLINE’",
-        "drive_link": "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC",
+        "description": (
+            "ป้ายภาพนิ่งขนาดใหญ่ทางเข้าสนามบินสุวรรณภูมิ เหมาะกับ"
+            " สินค้าพรีเมียม, ท่องเที่ยว, โรงแรม, สายการบิน, อสังหาริมทรัพย์,"
+            " ลักชัวรี"
+        ),
+        "subject": (
+            "[Plan B Media] OUTDOOR TRENDS: โอกาสเข้าถึงกลุ่มผู้บริโภคระดับพรีเมียม"
+            " ด้วยสื่อใหม่ ‘THE SKYLINE’"
+        ),
+        "drive_link": (
+            "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC"
+        ),
         "body_intro": """สวัสดีค่ะ หากคุณต้องการสร้างแบรนด์ให้โดดเด่น และเข้าถึงกลุ่มลูกค้าระดับพรีเมียม {{Sale name}} ขอแนะนำสื่อใหม่ <b>The Skyline</b> สื่อโฆษณาป้ายภาพนิ่งขนาดใหญ่ บนถนนทางเข้าสนามบินสุวรรณภูมิ""",
         "images": ["skyline_1.jpg", "skyline_2.jpg", "skyline_1.jpg"],
     },
     "rama 9 connected": {
         "title": "rama 9 connected",
-        "description": "สื่อดิจิทัลใจกลาง CBD พระราม 9 ย่านธุรกิจ RCA เหมาะกับ ออฟฟิศ B2B, คลินิก, โรงพยาบาล, สถาบันการศึกษา",
-        "subject": '[Plan B Media] OUTDOOR TRENDS: สื่อใหม่ล่าสุด "Rama 9 Connected" สื่อโฆษณาใจกลาง CBD พระราม 9',
-        "drive_link": "https://drive.google.com/drive/folders/1E8SfEFV2k7kmFBbiaj0atsQJrgwIB7Ij",
+        "description": (
+            "สื่อดิจิทัลใจกลาง CBD พระราม 9 ย่านธุรกิจ RCA เหมาะกับ ออฟฟิศ"
+            " B2B, คลินิก, โรงพยาบาล, สถาบันการศึกษา"
+        ),
+        "subject": (
+            '[Plan B Media] OUTDOOR TRENDS: สื่อใหม่ล่าสุด "Rama 9 Connected"'
+            " สื่อโฆษณาใจกลาง CBD พระราม 9"
+        ),
+        "drive_link": (
+            "https://drive.google.com/drive/folders/1E8SfEFV2k7kmFBbiaj0atsQJrgwIB7Ij"
+        ),
         "body_intro": """ขอแนะนำ <b>“RAMA 9 Connected”</b> สื่อโฆษณาดิจิทัลใหม่ล่าสุดใจกลาง CBD พระราม 9 ที่พร้อมให้บริการตั้งแต่วันที่ 1 มีนาคม 2025""",
         "images": ["rama9_1.jpg", "rama9_2.jpg", "rama9_1.jpg"],
     },
 }
 
 
-# 🧼 HELPER FUNCTION: สกัดข้อมูลรายชื่อ
+# 🧼 HELPER FUNCTION: สกัดข้อมูลรายชื่อ (ยึดชื่อบริษัทเป็นหลักเมื่อไม่มีชื่อผู้ติดต่อ)
 def extract_sheet_data(record):
-    c_name, comp_name = "", ""
-    for k, v in record.items():
-        key_str = str(k).strip().lower()
-        val_str = str(v).strip() if pd.notna(v) else ""
-        if (
-            key_str in ["name", "ชื่อผู้ติดต่อ", "contact name", "ชื่อ", "contact"]
-            and val_str
-        ):
-            c_name = val_str
-            break
+  c_name, comp_name = "", ""
+  for k, v in record.items():
+    key_str = str(k).strip().lower()
+    val_str = str(v).strip() if pd.notna(v) else ""
+    if (
+        key_str in ["name", "ชื่อผู้ติดต่อ", "contact name", "ชื่อ", "contact"]
+        and val_str
+    ):
+      c_name = val_str
+      break
 
-    for k, v in record.items():
-        key_str = str(k).strip().lower()
-        val_str = str(v).strip() if pd.notna(v) else ""
-        if (
-            key_str
-            in [
-                "company name",
-                "ชื่อบริษัท",
-                "company",
-                "แบรนด์",
-                "brand",
-                "บริษัท",
-            ]
-            and val_str
-        ):
-            comp_name = val_str
-            break
+  for k, v in record.items():
+    key_str = str(k).strip().lower()
+    val_str = str(v).strip() if pd.notna(v) else ""
+    if (
+        key_str
+        in [
+            "company name",
+            "ชื่อบริษัท",
+            "company",
+            "แบรนด์",
+            "brand",
+            "บริษัท",
+        ]
+        and val_str
+    ):
+      comp_name = val_str
+      break
 
-    invalid_terms = ["-", "none", "nan", "null", ""]
-    if c_name.lower() in invalid_terms:
-        c_name = ""
-    if comp_name.lower() in invalid_terms:
-        comp_name = ""
+  invalid_terms = ["-", "none", "nan", "null", ""]
+  if c_name.lower() in invalid_terms:
+    c_name = ""
+  if comp_name.lower() in invalid_terms:
+    comp_name = ""
 
-    return c_name, comp_name
+  return c_name, comp_name
+
+
+def resolve_greeting_and_company(record):
+  """คืนค่า (greeting_name, closing_target, company_display, c_name, comp_name) โดยยึดชื่อบริษัทเป็นหลัก"""
+  c_name, comp_name = extract_sheet_data(record)
+  company_display = comp_name or c_name or "ลูกค้า"
+  if c_name:
+    greeting_name = c_name
+    closing_target = f"คุณ{c_name}" if not c_name.startswith("คุณ") else c_name
+  elif comp_name:
+    greeting_name = f"ทีมงาน {comp_name}"
+    closing_target = f"ทาง {comp_name}"
+  else:
+    greeting_name = "ลูกค้า"
+    closing_target = "ทางลูกค้า"
+  return greeting_name, closing_target, company_display, c_name, comp_name
 
 
 # 🧹 HELPER FUNCTION: แทนที่ตัวแปรในข้อความ
@@ -143,26 +214,26 @@ def replace_placeholders(
     pitch_text="",
     sale_email="",
 ):
-    result = str(text)
-    result = result.replace("{{Greeting Name}}", greeting_name).replace(
-        "{Greeting Name}", greeting_name
+  result = str(text)
+  result = result.replace("{{Greeting Name}}", greeting_name).replace(
+      "{Greeting Name}", greeting_name
+  )
+  result = result.replace("{{Closing Target}}", closing_target).replace(
+      "{Closing Target}", closing_target
+  )
+  result = result.replace("{{Sale name}}", sale_name).replace(
+      "{Sale name}", sale_name
+  )
+  result = result.replace("{{Tel}}", phone_num).replace("{Tel}", phone_num)
+  if sale_email:
+    result = result.replace("{{Sale Email}}", sale_email).replace(
+        "{Sale Email}", sale_email
     )
-    result = result.replace("{{Closing Target}}", closing_target).replace(
-        "{Closing Target}", closing_target
+  if pitch_text:
+    result = result.replace("{{AI_PITCH}}", pitch_text).replace(
+        "{AI_PITCH}", pitch_text
     )
-    result = result.replace("{{Sale name}}", sale_name).replace(
-        "{Sale name}", sale_name
-    )
-    result = result.replace("{{Tel}}", phone_num).replace("{Tel}", phone_num)
-    if sale_email:
-        result = result.replace("{{Sale Email}}", sale_email).replace(
-            "{Sale Email}", sale_email
-        )
-    if pitch_text:
-        result = result.replace("{{AI_PITCH}}", pitch_text).replace(
-            "{AI_PITCH}", pitch_text
-        )
-    return result
+  return result
 
 
 # 🎨 1. HTML CARD - NEW MEDIA MODE
@@ -176,23 +247,23 @@ def build_new_media_card_html(
     sale_email,
     is_cid=False,
 ):
-    info = MEDIA_FOLDERS.get(media_key, MEDIA_FOLDERS["The 20"])
-    imgs = info.get("images", ["the20_1.jpg", "the20_2.jpg", "the20_3.jpg"])
+  info = MEDIA_FOLDERS.get(media_key, MEDIA_FOLDERS["The 20"])
+  imgs = info.get("images", ["the20_1.jpg", "the20_2.jpg", "the20_3.jpg"])
 
-    if is_cid:
-        img_src1 = "cid:media_img_0"
-        img_src2 = "cid:media_img_1" if len(imgs) > 1 else img_src1
-        img_src3 = "cid:media_img_2" if len(imgs) > 2 else img_src1
-    else:
-        img_src1 = f"{GITHUB_RAW_BASE}{imgs[0]}"
-        img_src2 = f"{GITHUB_RAW_BASE}{imgs[1]}" if len(imgs) > 1 else img_src1
-        img_src3 = f"{GITHUB_RAW_BASE}{imgs[2]}" if len(imgs) > 2 else img_src1
+  if is_cid:
+    img_src1 = "cid:media_img_0"
+    img_src2 = "cid:media_img_1" if len(imgs) > 1 else img_src1
+    img_src3 = "cid:media_img_2" if len(imgs) > 2 else img_src1
+  else:
+    img_src1 = f"{GITHUB_RAW_BASE}{imgs[0]}"
+    img_src2 = f"{GITHUB_RAW_BASE}{imgs[1]}" if len(imgs) > 1 else img_src1
+    img_src3 = f"{GITHUB_RAW_BASE}{imgs[2]}" if len(imgs) > 2 else img_src1
 
-    body_text = replace_placeholders(
-        info["body_intro"], greeting_name, closing_target, sale_name, phone_num
-    )
+  body_text = replace_placeholders(
+      info["body_intro"], greeting_name, closing_target, sale_name, phone_num
+  )
 
-    return f"""
+  return f"""
     <!DOCTYPE html>
     <html>
     <head><meta charset="UTF-8"></head>
@@ -273,26 +344,26 @@ def build_credential_card_html(
     drive_url=CREDENTIAL_DRIVE_URL_DEFAULT,
     is_cid=False,
 ):
-    mailto_reply = f"mailto:{sale_email}?subject=[นัดหมาย] สนใจสอบถามข้อมูลสื่อโฆษณา Plan B Media"
+  mailto_reply = f"mailto:{sale_email}?subject=[นัดหมาย] สนใจสอบถามข้อมูลสื่อโฆษณา Plan B Media"
 
-    if is_cid:
-        img_classic = "cid:ooh_classic"
-        img_digital = "cid:ooh_digital"
-        img_retail = "cid:ooh_retail"
-        img_transit = "cid:ooh_transit"
-        img_airport = "cid:ooh_airport"
-        img_international = "cid:ooh_international"
-        img_footer_banner = "cid:ooh_footer_banner"
-    else:
-        img_classic = f"{GITHUB_RAW_BASE}Classic.png"
-        img_digital = f"{GITHUB_RAW_BASE}Digital.jpg"
-        img_retail = f"{GITHUB_RAW_BASE}Retail.jpg"
-        img_transit = f"{GITHUB_RAW_BASE}Transit.jpg"
-        img_airport = f"{GITHUB_RAW_BASE}Airport.jpg"
-        img_international = f"{GITHUB_RAW_BASE}International.png"
-        img_footer_banner = f"{GITHUB_RAW_BASE}footer_banner.jpg"
+  if is_cid:
+    img_classic = "cid:ooh_classic"
+    img_digital = "cid:ooh_digital"
+    img_retail = "cid:ooh_retail"
+    img_transit = "cid:ooh_transit"
+    img_airport = "cid:ooh_airport"
+    img_international = "cid:ooh_international"
+    img_footer_banner = "cid:ooh_footer_banner"
+  else:
+    img_classic = f"{GITHUB_RAW_BASE}Classic.png"
+    img_digital = f"{GITHUB_RAW_BASE}Digital.jpg"
+    img_retail = f"{GITHUB_RAW_BASE}Retail.jpg"
+    img_transit = f"{GITHUB_RAW_BASE}Transit.jpg"
+    img_airport = f"{GITHUB_RAW_BASE}Airport.jpg"
+    img_international = f"{GITHUB_RAW_BASE}International.png"
+    img_footer_banner = f"{GITHUB_RAW_BASE}footer_banner.jpg"
 
-    return f"""
+  return f"""
     <!DOCTYPE html>
     <html lang="th">
     <head>
@@ -395,8 +466,8 @@ def build_exclusive_billboard_card_html(
     sale_email,
     drive_url=EXCLUSIVE_CAMPAIGN_DRIVE_URL,
 ):
-    brand_upper = brand_display.upper()
-    return f"""
+  brand_upper = brand_display.upper()
+  return f"""
     <!DOCTYPE html>
     <html lang="th">
     <head><meta charset="UTF-8"></head>
@@ -543,538 +614,486 @@ def build_exclusive_billboard_card_html(
     """
 
 
-# 🤖 AI ENGINE (ดึงรายชื่อโมเดลจริง + บันทึก HTTP Status 200 และ Timestamp ชัดเจน)
+# 🤖 AI ENGINE (สมบูรณ์และปลอดภัย — ไม่เดาชื่อหรือเดาข้อมูลที่ไม่มีในชีต)
 def run_ai_smart_match_and_pitch(target_row, index_hint=0):
-    c_name, comp_name = extract_sheet_data(target_row)
-    company_display = comp_name or c_name or "ลูกค้าทั่วไป"
+  _, _, company_display, c_name, comp_name = resolve_greeting_and_company(
+      target_row
+  )
 
-    extra_context = {
-        str(k): str(v)
-        for k, v in target_row.items()
-        if pd.notna(v)
-        and str(k).strip().lower()
-        not in ["ส่งอีเมล?", "ที่มา", "email", "cc", "no", "ลำดับ"]
-        and str(v).strip() not in ["", "-", "nan", "None"]
-    }
+  extra_context = {
+      str(k): str(v)
+      for k, v in target_row.items()
+      if pd.notna(v)
+      and str(k).strip().lower()
+      not in ["ส่งอีเมล?", "ที่มา", "email", "cc", "no", "ลำดับ"]
+      and str(v).strip() not in ["", "-", "nan", "None"]
+  }
 
-    fallback_options = [
-        "The 20",
-        "Central Network [New Package]",
-        "The Skyline",
-        "rama 9 connected",
-    ]
-    fallback_media = fallback_options[index_hint % len(fallback_options)]
-    req_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+  fallback_options = list(MEDIA_FOLDERS.keys()) or [
+      "The 20",
+      "Central Network [New Package]",
+      "The Skyline",
+      "rama 9 connected",
+  ]
+  fallback_media = fallback_options[index_hint % len(fallback_options)]
+  req_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    if not GEMINI_API_KEY:
-        return (
-            fallback_media,
-            f"AI แนะนำสื่อ {fallback_media} สำหรับ {company_display}",
-            f"ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การสร้างความโดดเด่นให้กับแบรนด์ {company_display} ค่ะ",
-            {"timestamp": req_time, "source": "FALLBACK", "status": "No API Key"},
-        )
-
-    available_models = []
-    try:
-        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}"
-        list_req = urllib.request.Request(
-            list_url, headers={"x-goog-api-key": GEMINI_API_KEY}
-        )
-        with urllib.request.urlopen(list_req, timeout=10) as list_resp:
-            models_data = json.loads(list_resp.read().decode("utf-8"))
-            for m in models_data.get("models", []):
-                if "generateContent" in m.get("supportedGenerationMethods", []):
-                    m_name = m["name"].replace("models/", "")
-                    if "flash" in m_name.lower():
-                        available_models.append(m_name)
-    except Exception:
-        pass
-
-    available_models.sort(reverse=True)
-    for backup in [
-        "gemini-flash-lite-latest",
-        "gemini-3.5-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-    ]:
-        if backup not in available_models:
-            available_models.append(backup)
-
-    media_context = {
-        k: v.get("description", "") for k, v in MEDIA_FOLDERS.items()
-    }
-    prompt = (
-        f"วิเคราะห์ข้อมูลลูกค้า: {json.dumps(extra_context, ensure_ascii=False)} "
-        f"และเลือกสื่อ OOH ที่เหมาะที่สุดเพียง 1 รายการจาก: {json.dumps(media_context, ensure_ascii=False)} "
-        f"ตอบเป็น JSON: {{'selected_media': 'ชื่อสื่อ', 'reason': 'เหตุผลที่วิเคราะห์จากประเภทธุรกิจลูกค้า', 'pitch': 'ข้อความเกริ่นนำ 2 บรรทัด'}}"
-    )
-    data = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"response_mime_type": "application/json"},
-    }
-
-    last_error = "Unknown Error"
-    for model_name in available_models[:4]:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
-            headers = {
-                "Content-Type": "application/json",
-                "x-goog-api-key": GEMINI_API_KEY,
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(data).encode("utf-8"),
-                headers=headers,
-            )
-
-            with urllib.request.urlopen(req, timeout=15) as response:
-                http_code = response.getcode()
-                raw_response_str = response.read().decode("utf-8")
-                raw_json_obj = json.loads(raw_response_str)
-                res_json = json.loads(
-                    raw_json_obj["candidates"][0]["content"]["parts"][0]["text"]
-                )
-                s_media = res_json.get("selected_media", fallback_media)
-                if s_media not in MEDIA_FOLDERS:
-                    s_media = fallback_media
-
-                audit_evidence = {
-                    "timestamp": req_time,
-                    "source": "REAL_GEMINI_API",
-                    "http_status": http_code,
-                    "status_text": f"HTTP {http_code} OK (Success)",
-                    "model_used": model_name,
-                    "customer_context_sent": extra_context,
-                    "raw_google_response": raw_json_obj,
-                }
-                return (
-                    s_media,
-                    res_json.get("reason", ""),
-                    res_json.get("pitch", ""),
-                    audit_evidence,
-                )
-        except Exception as e:
-            last_error = f"[{model_name}] {str(e)}"
-            continue
-
+  if not GEMINI_API_KEY:
     return (
         fallback_media,
-        "AI วิเคราะห์ธุรกิจและเลือกสื่อที่เหมาะสม",
-        f"ขอแนะนำสื่อโฆษณาทำเลศักยภาพสูงที่ตอบโจทย์แบรนด์ {company_display} ค่ะ",
+        f"อ้างอิงสื่อ {fallback_media} สำหรับ {company_display} ตามข้อมูลที่มีในระบบ",
+        (
+            f"ขอแนะนำสื่อ {fallback_media} สำหรับ {company_display}"
+            " เพื่อช่วยสร้างการรับรู้และเข้าถึงกลุ่มเป้าหมายตามบริบทของแบรนด์ค่ะ"
+        ),
         {
             "timestamp": req_time,
             "source": "FALLBACK",
-            "error": last_error,
-            "checked_models": available_models[:4],
+            "status": "No API Key",
+        },
+    )
+
+  available_models = []
+  try:
+    list_url = (
+        "https://generativelanguage.googleapis.com/v1beta/models"
+        f"?key={GEMINI_API_KEY}"
+    )
+    res_models = requests.get(list_url, timeout=15)
+    if res_models.status_code == 200:
+      for m in res_models.json().get("models", []):
+        if "generateContent" in m.get("supportedGenerationMethods", []):
+          m_name = m.get("name", "").replace("models/", "")
+          if m_name:
+            available_models.append(m_name)
+  except Exception:
+    pass
+
+  preferred_order = [
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+      "gemini-1.5-flash",
+  ]
+  selected_model = next(
+      (p for p in preferred_order if p in available_models),
+      available_models[0] if available_models else "gemini-2.5-flash",
+  )
+
+  media_catalog = {
+      k: {"title": v.get("title", k), "description": v.get("description", "")}
+      for k, v in MEDIA_FOLDERS.items()
+  }
+
+  prompt = f"""
+คุณเป็นผู้ช่วยวิเคราะห์การจับคู่สื่อ OOH ของ Plan B Media
+ห้ามเดาหรือสมมติข้อมูลที่ไม่ได้ระบุในข้อมูลลูกค้า
+- ชื่อบริษัท/แบรนด์อ้างอิง: {company_display}
+- ชื่อบริษัทในชีต: {comp_name or "ไม่ได้ระบุ"}
+- ชื่อผู้ติดต่อในชีต: {c_name or "ไม่ได้ระบุ (ให้ใช้ชื่อบริษัทแทน)"}
+- ข้อมูลอื่นๆ ในชีต: {json.dumps(extra_context, ensure_ascii=False)}
+- ตัวเลือกสื่อ (ต้องเลือกจาก key เหล่านี้เท่านั้น): {json.dumps(media_catalog, ensure_ascii=False)}
+
+ตอบกลับเป็น JSON เท่านั้น:
+{{
+  "media_key": "เลือก key ที่ตรงกับข้อมูลที่มีที่สุด",
+  "pitch_summary": "สรุปเหตุผล 1 ประโยค โดยอ้างอิงเฉพาะข้อมูลที่มีจริง",
+  "pitch_body": "ข้อความแนะนำสื่อสั้นๆ สุภาพ สำหรับ {company_display}"
+}}
+"""
+
+  gen_url = (
+      "https://generativelanguage.googleapis.com/v1beta/models/"
+      f"{selected_model}:generateContent?key={GEMINI_API_KEY}"
+  )
+  payload = {
+      "contents": [{"parts": [{"text": prompt}]}],
+      "generationConfig": {"temperature": 0.2},
+  }
+
+  try:
+    resp = requests.post(gen_url, json=payload, timeout=25)
+    meta = {
+        "timestamp": req_time,
+        "model": selected_model,
+        "http_status": resp.status_code,
+        "source": "GEMINI_API",
+    }
+    if resp.status_code == 200:
+      raw_text = (
+          resp.json()
+          .get("candidates", [{}])[0]
+          .get("content", {})
+          .get("parts", [{}])[0]
+          .get("text", "")
+          .strip()
+      )
+      cleaned = re.sub(
+          r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE
+      ).strip()
+      parsed = json.loads(cleaned)
+
+      chosen_media = str(parsed.get("media_key", "")).strip()
+      if chosen_media not in MEDIA_FOLDERS:
+        chosen_media = fallback_media
+
+      pitch_summary = (
+          str(parsed.get("pitch_summary", "")).strip()
+          or f"แนะนำสื่อ {chosen_media} สำหรับ {company_display}"
+      )
+      pitch_body = (
+          str(parsed.get("pitch_body", "")).strip()
+          or (
+              f"ขอแนะนำสื่อ {chosen_media} สำหรับ {company_display}"
+              " ตามข้อมูลที่มีในระบบค่ะ"
+          )
+      )
+      return chosen_media, pitch_summary, pitch_body, meta
+
+    meta["error"] = resp.text[:200]
+    return (
+        fallback_media,
+        f"แนะนำสื่อ {fallback_media} สำหรับ {company_display}",
+        (
+            f"ขอแนะนำสื่อ {fallback_media} สำหรับ {company_display}"
+            " ตามข้อมูลสื่อที่มีในระบบค่ะ"
+        ),
+        meta,
+    )
+  except Exception as exc:
+    return (
+        fallback_media,
+        f"แนะนำสื่อ {fallback_media} สำหรับ {company_display}",
+        (
+            f"ขอแนะนำสื่อ {fallback_media} สำหรับ {company_display}"
+            " ตามข้อมูลสื่อที่มีในระบบค่ะ"
+        ),
+        {
+            "timestamp": req_time,
+            "model": selected_model,
+            "source": "FALLBACK",
+            "error": str(exc),
         },
     )
 
 
-# 📎 HELPER FUNCTION: ดาวน์โหลดรูปภาพจาก GitHub เพื่อแนบแบบ CID (ป้องกัน Gmail บล็อกรูป)
-def attach_cid_image(msg_root, image_filename, cid_name):
-    try:
-        img_url = f"{GITHUB_RAW_BASE}{image_filename}"
-        resp = requests.get(img_url, timeout=8)
-        if resp.status_code == 200:
-            mime_img = MIMEImage(resp.content)
-            mime_img.add_header("Content-ID", f"<{cid_name}>")
-            mime_img.add_header(
-                "Content-Disposition", "inline", filename=image_filename
-            )
-            msg_root.attach(mime_img)
-    except Exception:
-        pass
-
-
 # ==========================================
-# SIDEBAR & STATE
+# MORNING DIGEST (แจ้งเตือนตอนเช้าให้ผู้ดูแลเท่านั้น — ไม่ส่งเมลหาลูกค้า)
 # ==========================================
-st.sidebar.title("⚙️ ข้อมูลผู้ส่ง (Plan B Media)")
-user_name = st.sidebar.text_input("ชื่อ-นามสกุล ผู้ส่ง", value="วิชญาดา (พลอย)")
-user_email = st.sidebar.text_input(
-    "อีเมลองค์กร (ผู้ส่งที่จะโชว์หน้าซอง)", value=PLANB_EMAIL
-)
-user_phone = st.sidebar.text_input("เบอร์โทรศัพท์", value="064-542-4441")
+def scan_customers_for_morning_update(df, max_update_items=25):
+  """คัดรายชื่อที่ควรอัปเดตข้อมูลโดยยึดชื่อบริษัทเป็นหลัก ไม่อ้างข่าวสมมติ"""
+  needs_update = []
+  ready_items = []
 
-gmail_sender = st.sidebar.text_input("บัญชี Gmail ที่ใช้ส่ง", value=GMAIL_USER)
-sender_password = st.sidebar.text_input(
-    "Google App Password", value=GMAIL_APP_PASS, type="password"
-)
-sheet_url_input = st.sidebar.text_input(
-    "Google Sheet URL", value=DEFAULT_SHEET_URL
-)
-
-step = st.sidebar.radio(
-    "เลือกขั้นตอน:",
-    [
-        "STEP 01 : จัดการรายชื่อลูกค้า",
-        "STEP 02 : เลือกเนื้อหา & พรีวิว",
-        "STEP 03 : ยืนยันยอด & กดส่งอีเมล",
-    ],
-)
-app_mode = st.sidebar.selectbox(
-    "เลือกประเภทอีเมลที่ต้องการส่ง:",
-    [
-        "1️⃣ New Media (เสนอขายแพ็กเกจสื่อเดิม)",
-        "2️⃣ Credential (แนะนำตัวลูกค้าใหม่)",
-        "3️⃣ Magnetic Report (รายงานสถิติ OOH ประจำเดือน)",
-        "4️⃣ Exclusive Billboard Campaign (โปรโมชั่นส่วนลด 30%)",
-    ],
-)
-
-if "recipients" not in st.session_state:
-    st.session_state.recipients = []
-if "editor_key" not in st.session_state:
-    st.session_state.editor_key = 0
-if "ai_results" not in st.session_state:
-    st.session_state.ai_results = {}
-if "raw_api_logs" not in st.session_state:
-    st.session_state.raw_api_logs = {}
-
-st.title("📢 PLAN B MEDIA • AUTOMATION SYSTEM EMAIL")
-
-# ==========================================
-# STEP 01
-# ==========================================
-if step == "STEP 01 : จัดการรายชื่อลูกค้า":
-    st.subheader("👥 STEP 01 : จัดการรายชื่อลูกค้าผู้รับ (รองรับ CC Email)")
-    col1, col2 = st.columns([1, 1])
-    with col1:
-        if st.button("🔄 โหลดรายชื่อจาก Google Sheet Real-time"):
-            csv_url = get_csv_url(sheet_url_input)
-            if csv_url:
-                df = pd.read_csv(csv_url).dropna(how="all")
-                if "CC" not in df.columns:
-                    df["CC"] = ""
-                st.session_state.recipients = [
-                    {"ส่งอีเมล?": True, "ที่มา": "Google Sheets", **row.to_dict()}
-                    for _, row in df.iterrows()
-                ]
-                st.session_state.editor_key += 1
-                st.success(
-                    f"✅ ดึงรายชื่อสำเร็จ {len(st.session_state.recipients)} รายชื่อ!"
-                )
-    with col2:
-        nc = st.text_input("ชื่อบริษัท / แบรนด์")
-        nn = st.text_input("ชื่อผู้ติดต่อ")
-        ne = st.text_input("อีเมลผู้รับหลัก (To)")
-        ncc = st.text_input("CC Email (ถ้ามี คั่นด้วยเครื่องหมายจุลภาค ,)")
-        if st.button("➕ เพิ่มลูกค้ารายนี้"):
-            if ne:
-                st.session_state.recipients.append(
-                    {
-                        "ส่งอีเมล?": True,
-                        "ที่มา": "Manual",
-                        "Company Name": nc.strip(),
-                        "Name": nn.strip(),
-                        "Email": ne.strip(),
-                        "CC": ncc.strip(),
-                    }
-                )
-                st.session_state.editor_key += 1
-
-    if st.session_state.recipients:
-        edited_df = st.data_editor(
-            pd.DataFrame(st.session_state.recipients),
-            key=f"editor_{st.session_state.editor_key}",
-            use_container_width=True,
-        )
-        st.session_state.recipients = edited_df.to_dict("records")
-
-# ==========================================
-# STEP 02 : PREVIEW & AUDIT LOG
-# ==========================================
-elif step == "STEP 02 : เลือกเนื้อหา & พรีวิว":
-    st.subheader(f"🖼️ STEP 02 : พรีวิวอีเมลโหมด [{app_mode.split(' ')[1]}]")
-    selected_targets = [
-        r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
-    ]
-
-    if not selected_targets:
-        st.warning("⚠️ กรุณากลับไปเลือกรายชื่อลูกค้าใน STEP 01 ก่อนค่ะ")
-    else:
-        if "1️⃣" in app_mode:
-            if st.button(
-                "🤖 ให้ AI วิเคราะห์ & เลือกสื่อ OOH ให้ทุกแบรนด์พร้อมกัน",
-                type="primary",
-            ):
-                for idx, target in enumerate(selected_targets):
-                    res_tuple = run_ai_smart_match_and_pitch(target, idx)
-                    s_media, r_reason, p_pitch = (
-                        res_tuple[0],
-                        res_tuple[1],
-                        res_tuple[2],
-                    )
-                    raw_log = res_tuple[3] if len(res_tuple) > 3 else {}
-
-                    email_k = str(target.get("Email") or f"c_{idx}")
-                    st.session_state.ai_results[email_k] = {
-                        "media": s_media,
-                        "reason": r_reason,
-                        "pitch": p_pitch,
-                    }
-                    st.session_state.raw_api_logs[email_k] = raw_log
-                st.success("✅ AI ประมวลผลเรียบร้อยแล้วค่ะ!")
-
-        if st.session_state.raw_api_logs and "1️⃣" in app_mode:
-            total_logs = len(st.session_state.raw_api_logs)
-            real_api_count = sum(
-                1
-                for v in st.session_state.raw_api_logs.values()
-                if v.get("source") == "REAL_GEMINI_API"
-            )
-            fallback_count = total_logs - real_api_count
-
-            with st.expander(
-                f"🔍 [Evidence for Audit] Real-time Gemini API JSON Output Response (API Success: {real_api_count}/{total_logs} | Fallback: {fallback_count})",
-                expanded=False,
-            ):
-                st.info(
-                    "💡 คลิกเปิดกล่องนี้เพื่อแคปภาพ Raw Response สดๆ จาก Google ไปใส่สไลด์ส่งตรวจได้ค่ะ"
-                )
-                st.json(st.session_state.raw_api_logs)
-
-        for idx, target in enumerate(selected_targets, 1):
-            c_name, comp_name = extract_sheet_data(target)
-            email_key = str(target.get("Email") or f"c_{idx-1}").strip()
-            cc_email = str(target.get("CC") or "").strip()
-
-            if c_name and comp_name:
-                greeting_name = f"คุณ{c_name} ({comp_name})"
-                closing_target = f"คุณ{c_name}"
-                brand_display = comp_name
-            elif comp_name:
-                greeting_name = f"ทีมงาน {comp_name}"
-                closing_target = f"ทางแบรนด์ {comp_name}"
-                brand_display = comp_name
-            elif c_name:
-                greeting_name = f"คุณ{c_name}"
-                closing_target = f"คุณ{c_name}"
-                brand_display = c_name
-            else:
-                greeting_name = "ทีมงานผู้ดูแลฝ่ายการตลาด"
-                closing_target = "ทางองค์กรของท่าน"
-                brand_display = "แบรนด์ของท่าน"
-
-            if "4️⃣" in app_mode:
-                preview_html = build_exclusive_billboard_card_html(
-                    greeting_name,
-                    brand_display,
-                    user_name,
-                    user_phone,
-                    user_email,
-                    drive_url=EXCLUSIVE_CAMPAIGN_DRIVE_URL,
-                )
-            elif "2️⃣" in app_mode:
-                preview_html = build_credential_card_html(
-                    greeting_name,
-                    closing_target,
-                    user_name,
-                    user_phone,
-                    user_email,
-                    is_cid=False,
-                )
-            else:
-                ai_data = st.session_state.ai_results.get(email_key, {})
-                selected_media = ai_data.get(
-                    "media",
-                    list(MEDIA_FOLDERS.keys())[(idx - 1) % len(MEDIA_FOLDERS)],
-                )
-                ai_pitch = ai_data.get(
-                    "pitch",
-                    "ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การเติบโตของคุณค่ะ",
-                )
-                preview_html = build_new_media_card_html(
-                    selected_media,
-                    greeting_name,
-                    closing_target,
-                    user_name,
-                    user_phone,
-                    ai_pitch,
-                    user_email,
-                    is_cid=False,
-                )
-
-            cc_info = f" | 📑 CC: {cc_email}" if cc_email else ""
-            with st.expander(
-                f"📌 [{idx}/{len(selected_targets)}] พรีวิวการ์ดอีเมล: {greeting_name}{cc_info}",
-                expanded=True,
-            ):
-                st.components.v1.html(preview_html, height=850, scrolling=True)
-
-# ==========================================
-# STEP 03 : SEND BATCH EMAILS
-# ==========================================
-elif step == "STEP 03 : ยืนยันยอด & กดส่งอีเมล":
-    st.subheader(
-        f"🚀 STEP 03 : ยืนยันยอดและกดส่งอีเมลโหมด [{app_mode.split(' ')[1]}]"
+  for idx, row in df.iterrows():
+    rec = row.to_dict()
+    _, _, company_display, c_name, comp_name = resolve_greeting_and_company(
+        rec
     )
-    selected_targets = [
-        r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
-    ]
+    email_val = str(
+        rec.get("Email", rec.get("อีเมล", rec.get("E-mail", ""))) or ""
+    ).strip()
 
-    if not selected_targets:
-        st.warning("⚠️ กรุณากลับไปเลือกรายชื่อลูกค้าใน STEP 01 ก่อนค่ะ")
+    extra_notes = []
+    for k, v in rec.items():
+      k_low = str(k).strip().lower()
+      val_str = str(v).strip() if pd.notna(v) else ""
+      if k_low not in [
+          "name",
+          "ชื่อผู้ติดต่อ",
+          "contact name",
+          "ชื่อ",
+          "contact",
+          "company name",
+          "ชื่อบริษัท",
+          "company",
+          "แบรนด์",
+          "brand",
+          "บริษัท",
+          "email",
+          "อีเมล",
+          "e-mail",
+          "no",
+          "ลำดับ",
+      ]:
+        if val_str and val_str.lower() not in ["-", "none", "nan", "null"]:
+          extra_notes.append(f"{k}: {val_str}")
+
+    missing = []
+    if not comp_name:
+      missing.append("ชื่อบริษัท")
+    if not email_val or "@" not in email_val:
+      missing.append("อีเมล")
+    if not extra_notes:
+      missing.append("บริบท/หมวดธุรกิจในชีต")
+
+    if missing:
+      needs_update.append({
+          "row_no": idx + 2,
+          "company": company_display,
+          "contact_status": c_name or "ใช้ชื่อบริษัทแทน",
+          "email": email_val or "-",
+          "missing": missing,
+      })
     else:
-        st.info(
-            f"📊 จำนวนอีเมลที่พร้อมส่งทั้งหมด: **{len(selected_targets)} รายชื่อ** | ผู้ส่งหน้าซอง: **{user_name} <{user_email}>**"
+      ready_items.append({
+          "row_no": idx + 2,
+          "company": company_display,
+          "email": email_val,
+          "context": " | ".join(extra_notes[:2]),
+      })
+
+  return needs_update[:max_update_items], ready_items[:10]
+
+
+def build_morning_digest_report(df, run_date=None):
+  run_date = run_date or datetime.now().strftime("%Y-%m-%d")
+  needs_update, ready_items = scan_customers_for_morning_update(df)
+
+  lines = [
+      f"สรุปแจ้งเตือนประจำเช้าวันที่ {run_date}",
+      (
+          "โหมดปลอดภัย: รายงานนี้ส่งให้ผู้ดูแลเท่านั้น"
+          " เพื่อแจ้งว่าควรอัปเดตข้อมูลรายใด และไม่มีการส่งอีเมลหาลูกค้า"
+      ),
+      "",
+      f"1) รายชื่อที่ควรอัปเดตข้อมูลในชีต (พบ {len(needs_update)} รายการ):",
+  ]
+  if needs_update:
+    for item in needs_update:
+      lines.append(
+          f"- แถว {item['row_no']}: {item['company']} | ผู้ติดต่อ:"
+          f" {item['contact_status']} | อีเมล: {item['email']} -> ควรอัปเดต:"
+          f" {', '.join(item['missing'])}"
+      )
+  else:
+    lines.append("- ไม่พบรายการที่ขาดฟิลด์หลักในรอบนี้")
+
+  lines.append("")
+  lines.append("2) ตัวอย่างรายการที่มีข้อมูลพร้อมให้เข้าไปเปิดพรีวิวในแอป:")
+  if ready_items:
+    for item in ready_items:
+      lines.append(
+          f"- แถว {item['row_no']}: {item['company']} ({item['email']}) |"
+          f" {item['context']}"
+      )
+  else:
+    lines.append("- ไม่มีรายการเพิ่มเติม")
+
+  return "\n".join(lines)
+
+
+def send_morning_digest_to_admin(
+    df, recipient_email=PLANB_EMAIL, run_date=None
+):
+  run_date = run_date or datetime.now().strftime("%Y-%m-%d")
+  if not GMAIL_USER or not GMAIL_APP_PASS:
+    raise ValueError("กรุณาตั้งค่า GMAIL_USER และ GMAIL_APP_PASS ก่อนส่ง")
+
+  report_text = build_morning_digest_report(df, run_date=run_date)
+  msg = MIMEText(report_text, "plain", "utf-8")
+  msg["Subject"] = (
+      f"[Plan B Morning Digest] รายการควรอัปเดตข้อมูลลูกค้า ({run_date})"
+  )
+  msg["From"] = formataddr(("Plan B Morning Digest", GMAIL_USER))
+  msg["To"] = recipient_email
+
+  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+    server.login(GMAIL_USER, GMAIL_APP_PASS)
+    server.sendmail(GMAIL_USER, [recipient_email], msg.as_string())
+
+  return report_text
+
+
+# ==========================================
+# SMTP SENDER & MANUAL APPROVAL GATE (ต้องพรีวิวและติ๊กยืนยันก่อนส่งเสมอ)
+# ==========================================
+def send_html_email_via_smtp(
+    recipient_email, subject_text, html_body, sender_name="Plan B Media"
+):
+  if not GMAIL_USER or not GMAIL_APP_PASS:
+    raise ValueError("กรุณาตั้งค่า GMAIL_USER และ GMAIL_APP_PASS ก่อนส่ง")
+  if not recipient_email or "@" not in str(recipient_email):
+    raise ValueError("อีเมลผู้รับไม่ถูกต้อง")
+
+  msg = MIMEMultipart("alternative")
+  msg["Subject"] = subject_text
+  msg["From"] = formataddr((sender_name, GMAIL_USER))
+  msg["To"] = recipient_email
+  msg.attach(MIMEText(html_body, "html", "utf-8"))
+
+  with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+    server.login(GMAIL_USER, GMAIL_APP_PASS)
+    server.sendmail(GMAIL_USER, [recipient_email], msg.as_string())
+
+
+def render_preview_and_approval_gate(
+    row_no, recipient_email, greeting_name, subject_text, html_body, sale_name
+):
+  st.markdown(f"### พรีวิวก่อนส่ง — แถวที่ {row_no} ({greeting_name})")
+  st.caption(f"ผู้รับ: {recipient_email} | หัวข้อ: {subject_text}")
+  st.components.v1.html(html_body, height=540, scrolling=True)
+
+  confirm_key = f"approve_{row_no}_{recipient_email}_{subject_text[:25]}"
+  checked = st.checkbox(
+      "ฉันได้พรีวิวและตรวจสอบข้อมูลบริษัท รูปสื่อ และลิงก์เรียบร้อยแล้ว"
+      " ยืนยันส่งเฉพาะรายการนี้",
+      key=confirm_key,
+  )
+
+  if st.button(
+      "ยืนยันส่งอีเมลฉบับนี้",
+      key=f"send_btn_{row_no}_{recipient_email}_{subject_text[:25]}",
+      disabled=not checked,
+  ):
+    send_html_email_via_smtp(
+        recipient_email, subject_text, html_body, sender_name=sale_name
+    )
+    st.success(f"ส่งอีเมลไปยัง {recipient_email} เรียบร้อยแล้วค่ะ")
+
+
+# ==========================================
+# STREAMLIT UI
+# ==========================================
+st.title("📢 Plan B Media - Automation System Email")
+
+with st.expander("⚙️ ข้อมูลผู้ส่ง & การตั้งค่าชีต / แจ้งเตือนตอนเช้า", expanded=False):
+  sale_name = st.text_input("ชื่อ-นามสกุล ผู้ส่ง", value="วิชญาดา (พลอย)")
+  phone_num = st.text_input("เบอร์โทรศัพท์", value="-")
+  sale_email = st.text_input("อีเมลผู้ส่ง", value=PLANB_EMAIL)
+  sheet_url = st.text_input("ลิงก์ Google Sheet", value=DEFAULT_SHEET_URL)
+  digest_admin_email = st.text_input(
+      "อีเมลรับแจ้งเตือนตอนเช้า (ผู้ดูแลเท่านั้น)", value=PLANB_EMAIL
+  )
+
+  if st.button("🔄 โหลดข้อมูลชีตล่าสุด"):
+    st.cache_data.clear()
+    st.rerun()
+
+  if st.button("🌅 ทดสอบส่งอีเมลแจ้งเตือนรายการควรอัปเดตให้ผู้ดูแลตอนนี้"):
+    try:
+      df_test = load_sheet_dataframe(sheet_url)
+      if df_test.empty:
+        st.warning("ไม่พบข้อมูลในชีต")
+      else:
+        report_txt = send_morning_digest_to_admin(
+            df_test, recipient_email=digest_admin_email
         )
+        st.success(f"ส่งอีเมลแจ้งเตือนไปยัง {digest_admin_email} แล้วค่ะ")
+        st.text_area("ข้อความที่ส่งไป", report_txt, height=220)
+    except Exception as e:
+      st.error(f"ส่งแจ้งเตือนไม่สำเร็จ: {e}")
 
-        if st.button(
-            f"📤 ยืนยันและส่งอีเมลทั้งหมด ({len(selected_targets)} ฉบับ)",
-            type="primary",
-        ):
-            if not gmail_sender or not sender_password:
-                st.error(
-                    "❌ กรุณากรอกบัญชี Gmail และ App Password ในเมนูด้านซ้ายก่อนกดส่งค่ะ"
-                )
-            else:
-                progress_bar = st.progress(0)
-                status_text = st.empty()
-                success_count = 0
+try:
+  df = load_sheet_dataframe(sheet_url)
+except Exception as e:
+  st.error(f"ไม่สามารถอ่านข้อมูลจาก Google Sheet ได้: {e}")
+  df = pd.DataFrame()
 
-                try:
-                    server = smtplib.SMTP("smtp.gmail.com", 587)
-                    server.starttls()
-                    server.login(gmail_sender.strip(), sender_password.strip())
+if df.empty:
+  st.info("กรุณาตรวจสอบสิทธิ์การเข้าถึงหรือลิงก์ Google Sheet ในส่วนตั้งค่า")
+  st.stop()
 
-                    for idx, target in enumerate(selected_targets):
-                        to_email = str(target.get("Email") or "").strip()
-                        cc_raw = str(target.get("CC") or "").strip()
-                        cc_list = [
-                            c.strip() for c in cc_raw.split(",") if c.strip()
-                        ]
+# ตัวกรอง: ดูทั้งหมด หรือดูเฉพาะรายที่ควรอัปเดตข้อมูล
+filter_mode = st.radio(
+    "ตัวกรองรายชื่อจากชีต",
+    ["ดูทั้งหมด", "เฉพาะรายชื่อที่ควรอัปเดตข้อมูล"],
+    horizontal=True,
+)
 
-                        if not to_email:
-                            continue
+needs_update_list, _ = scan_customers_for_morning_update(df, max_update_items=len(df))
+update_row_nos = {item["row_no"] for item in needs_update_list}
 
-                        c_name, comp_name = extract_sheet_data(target)
-                        email_key = str(
-                            target.get("Email") or f"c_{idx}"
-                        ).strip()
+display_indices = []
+for idx in range(len(df)):
+  excel_row_no = idx + 2
+  if filter_mode == "เฉพาะรายชื่อที่ควรอัปเดตข้อมูล" and excel_row_no not in update_row_nos:
+    continue
+  display_indices.append(idx)
 
-                        if c_name and comp_name:
-                            greeting_name = f"คุณ{c_name} ({comp_name})"
-                            closing_target = f"คุณ{c_name}"
-                            brand_display = comp_name
-                        elif comp_name:
-                            greeting_name = f"ทีมงาน {comp_name}"
-                            closing_target = f"ทางแบรนด์ {comp_name}"
-                            brand_display = comp_name
-                        elif c_name:
-                            greeting_name = f"คุณ{c_name}"
-                            closing_target = f"คุณ{c_name}"
-                            brand_display = c_name
-                        else:
-                            greeting_name = "ทีมงานผู้ดูแลฝ่ายการตลาด"
-                            closing_target = "ทางองค์กรของท่าน"
-                            brand_display = "แบรนด์ของท่าน"
+if not display_indices:
+  st.info("ไม่พบรายการตามตัวกรองที่เลือก")
+  st.stop()
 
-                        msg = MIMEMultipart("related")
-                        msg["From"] = formataddr((user_name, user_email))
-                        msg["Reply-To"] = user_email
-                        msg["To"] = to_email
-                        if cc_list:
-                            msg["Cc"] = ", ".join(cc_list)
+selected_idx = st.selectbox(
+    "เลือกรายการลูกค้าเพื่อพรีวิวก่อนตัดสินใจส่ง",
+    options=display_indices,
+    format_func=lambda i: (
+        f"[{i + 1}/{len(df)}] "
+        f"{resolve_greeting_and_company(df.iloc[i].to_dict())[2]} "
+        f"({'ควรอัปเดต' if (i + 2) in update_row_nos else 'ข้อมูลหลักครบ'})"
+    ),
+)
 
-                        if "4️⃣" in app_mode:
-                            msg["Subject"] = (
-                                f"[Plan B Media x {brand_display}] สิทธิพิเศษแคมเปญบิลบอร์ด (ส่วนลด 30% + ฟรีค่าผลิต)"
-                            )
-                            html_content = build_exclusive_billboard_card_html(
-                                greeting_name,
-                                brand_display,
-                                user_name,
-                                user_phone,
-                                user_email,
-                                drive_url=EXCLUSIVE_CAMPAIGN_DRIVE_URL,
-                            )
-                            msg_alt = MIMEMultipart("alternative")
-                            msg.attach(msg_alt)
-                            msg_alt.attach(MIMEText(html_content, "html", "utf-8"))
+row_dict = df.iloc[selected_idx].to_dict()
+greeting_name, closing_target, company_display, _, _ = (
+    resolve_greeting_and_company(row_dict)
+)
+recipient_email = str(
+    row_dict.get("Email", row_dict.get("อีเมล", row_dict.get("E-mail", "")))
+    or ""
+).strip()
 
-                        elif "2️⃣" in app_mode:
-                            msg["Subject"] = (
-                                "[Plan B Media] แนะนำบริษัทและสื่อโฆษณานอกบ้าน (Out-of-Home Media Credential 2026)"
-                            )
-                            html_content = build_credential_card_html(
-                                greeting_name,
-                                closing_target,
-                                user_name,
-                                user_phone,
-                                user_email,
-                                is_cid=True,
-                            )
-                            msg_alt = MIMEMultipart("alternative")
-                            msg.attach(msg_alt)
-                            msg_alt.attach(MIMEText(html_content, "html", "utf-8"))
+mode = st.selectbox(
+    "เลือกโหมดเทมเพลตอีเมล",
+    ["New Media", "Credential", "Exclusive Billboard Campaign"],
+)
 
-                            attach_cid_image(msg, "Classic.png", "ooh_classic")
-                            attach_cid_image(msg, "Digital.jpg", "ooh_digital")
-                            attach_cid_image(msg, "Retail.jpg", "ooh_retail")
-                            attach_cid_image(msg, "Transit.jpg", "ooh_transit")
-                            attach_cid_image(msg, "Airport.jpg", "ooh_airport")
-                            attach_cid_image(
-                                msg, "International.png", "ooh_international"
-                            )
-                            attach_cid_image(
-                                msg, "footer_banner.jpg", "ooh_footer_banner"
-                            )
-                        else:
-                            ai_data = st.session_state.ai_results.get(
-                                email_key, {}
-                            )
-                            selected_media = ai_data.get(
-                                "media",
-                                list(MEDIA_FOLDERS.keys())[
-                                    idx % len(MEDIA_FOLDERS)
-                                ],
-                            )
-                            ai_pitch = ai_data.get(
-                                "pitch",
-                                "ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การเติบโตของคุณค่ะ",
-                            )
-                            info = MEDIA_FOLDERS.get(
-                                selected_media, MEDIA_FOLDERS["The 20"]
-                            )
-                            msg["Subject"] = info["subject"]
+if mode == "New Media":
+  chosen_media, pitch_summary, pitch_body, ai_meta = (
+      run_ai_smart_match_and_pitch(row_dict, index_hint=selected_idx)
+  )
+  media_key = st.selectbox(
+      "สื่อ New Media ที่จับคู่/เลือกใช้",
+      options=list(MEDIA_FOLDERS.keys()),
+      index=(
+          list(MEDIA_FOLDERS.keys()).index(chosen_media)
+          if chosen_media in MEDIA_FOLDERS
+          else 0
+      ),
+  )
+  ai_pitch_input = st.text_area("ข้อความแนะนำ (แก้ไขได้ก่อนพรีวิว)", value=pitch_body)
+  subject_text = MEDIA_FOLDERS[media_key]["subject"]
+  html_body = build_new_media_card_html(
+      media_key=media_key,
+      greeting_name=greeting_name,
+      closing_target=closing_target,
+      sale_name=sale_name,
+      phone_num=phone_num,
+      ai_pitch=ai_pitch_input,
+      sale_email=sale_email,
+      is_cid=False,
+  )
+  st.caption(f"สถานะการจับคู่: {ai_meta.get('source')} | {pitch_summary}")
+elif mode == "Credential":
+  subject_text = "[Plan B Media] Company Credential 2026 — แนะนำสื่อ Out-of-Home"
+  html_body = build_credential_card_html(
+      greeting_name=greeting_name,
+      closing_target=closing_target,
+      sale_name=sale_name,
+      phone_num=phone_num,
+      sale_email=sale_email,
+      drive_url=CREDENTIAL_DRIVE_URL_DEFAULT,
+      is_cid=False,
+  )
+else:
+  subject_text = (
+      f"[Plan B Media] Exclusive Billboard Campaign × {company_display}"
+      " (พ.ย. 2569 – มิ.ย. 2570)"
+  )
+  html_body = build_exclusive_billboard_card_html(
+      greeting_name=greeting_name,
+      brand_display=company_display,
+      sale_name=sale_name,
+      phone_num=phone_num,
+      sale_email=sale_email,
+      drive_url=EXCLUSIVE_CAMPAIGN_DRIVE_URL,
+  )
 
-                            html_content = build_new_media_card_html(
-                                selected_media,
-                                greeting_name,
-                                closing_target,
-                                user_name,
-                                user_phone,
-                                ai_pitch,
-                                user_email,
-                                is_cid=True,
-                            )
-                            msg_alt = MIMEMultipart("alternative")
-                            msg.attach(msg_alt)
-                            msg_alt.attach(MIMEText(html_content, "html", "utf-8"))
-
-                            imgs = info.get("images", [])
-                            for i_idx, img_f in enumerate(imgs[:3]):
-                                attach_cid_image(
-                                    msg, img_f, f"media_img_{i_idx}"
-                                )
-
-                        all_recipients = [to_email] + cc_list
-                        server.sendmail(
-                            gmail_sender.strip(),
-                            all_recipients,
-                            msg.as_string(),
-                        )
-                        success_count += 1
-                        progress_bar.progress((idx + 1) / len(selected_targets))
-                        status_text.text(
-                            f"⏳ กำลังส่ง ({idx + 1}/{len(selected_targets)}): {to_email}"
-                        )
-
-                    server.quit()
-                    st.success(
-                        f"🎉 ส่งอีเมลสำเร็จครบทั้ง {success_count} ฉบับเรียบร้อยแล้วค่ะ!"
-                    )
-                    st.balloons()
-                except Exception as e:
-                    st.error(f"❌ เกิดข้อผิดพลาดในการส่งอีเมล: {e}")
+render_preview_and_approval_gate(
+    row_no=selected_idx + 2,
+    recipient_email=recipient_email,
+    greeting_name=greeting_name,
+    subject_text=subject_text,
+    html_body=html_body,
+    sale_name=sale_name,
+)
