@@ -828,7 +828,7 @@ with step_cols[2]:
 st.divider()
 
 # ==========================================
-# STEP 01 (เลย์เอาต์เดิม + ปุ่มกดเอาลูกค้าออก)
+# STEP 01
 # ==========================================
 if st.session_state.active_step == 1:
   st.subheader("👥 STEP 01 : จัดการรายชื่อลูกค้าผู้รับ (รองรับ CC Email)")
@@ -879,7 +879,6 @@ if st.session_state.active_step == 1:
     )
     st.session_state.recipients = edited_df.to_dict("records")
 
-    # แถบปุ่มกดเอาลูกค้าออก
     st.markdown("**🗑️ เอาลูกค้ารายชื่อออกจากรายการ:**")
     remove_labels = []
     for i, r in enumerate(st.session_state.recipients):
@@ -888,7 +887,7 @@ if st.session_state.active_step == 1:
       disp_n = comp_n or c_n or "ไม่ระบุชื่อ"
       remove_labels.append((i, f"แถวที่ {i + 1}: {disp_n} ({em_v or '-'})"))
 
-    col_rm1, col_rm2, col_rm3 = st.columns([2, 1, 1])
+    col_rm1, col_rm2, col_rm3, col_rm4 = st.columns([2, 1, 1, 1])
     with col_rm1:
       rm_idx = st.selectbox(
           "เลือกรายชื่อที่ต้องการเอาออก",
@@ -906,6 +905,14 @@ if st.session_state.active_step == 1:
         st.session_state.recipients = [
             r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
         ]
+        st.session_state.editor_key += 1
+        st.rerun()
+    with col_rm4:
+      if st.button("❌ ล้างรายชื่อทั้งหมด", use_container_width=True):
+        st.session_state.recipients = []
+        st.session_state.ai_results = {}
+        st.session_state.raw_api_logs = {}
+        st.session_state.sheet_loaded_msg = ""
         st.session_state.editor_key += 1
         st.rerun()
 
