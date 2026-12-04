@@ -2,7 +2,6 @@ import json
 import re
 import smtplib
 import urllib.request
-from datetime import datetime
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -26,7 +25,6 @@ GITHUB_RAW_BASE = (
     "https://raw.githubusercontent.com/ployployy05-pixel/planb-email-app/main/"
 )
 CREDENTIAL_DRIVE_URL_DEFAULT = "https://drive.google.com/drive/folders/1BXs65eLHSH0RSmyC7JF0LneUlr7kaMrC"
-EXCLUSIVE_CAMPAIGN_DRIVE_URL = "https://drive.google.com/drive/u/0/folders/1UVjdcX7iqZQzsMvf2frsBkLnH1foX9ZV"
 
 # ==========================================
 # CREDENTIALS & SECRETS (กำหนดค่าเป็น Plan B Media เป็นหลัก)
@@ -386,177 +384,8 @@ def build_credential_card_html(
     """
 
 
-# 🎨 3. HTML CARD - EXCLUSIVE BILLBOARD CAMPAIGN (30% OFF + FREE PRODUCTION)
-def build_exclusive_billboard_card_html(
-    greeting_name,
-    brand_display,
-    sale_name,
-    phone_num,
-    sale_email,
-    drive_url=EXCLUSIVE_CAMPAIGN_DRIVE_URL,
-):
-    brand_upper = brand_display.upper()
-    return f"""
-    <!DOCTYPE html>
-    <html lang="th">
-    <head><meta charset="UTF-8"></head>
-    <body style="margin:0; padding:0; background-color:#f4f7fb;">
-    <!-- PLAN B MEDIA EXCLUSIVE CAMPAIGN EMAIL CARD (OUTLOOK & GMAIL READY) -->
-    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f7fb; padding:24px 12px; font-family:'Segoe UI', Tahoma, Arial, sans-serif;">
-      <tr>
-        <td align="center">
-          <!-- Main Container (640px) -->
-          <table width="640" cellpadding="0" cellspacing="0" border="0" style="max-width:640px; width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden; border:1px solid #e2e8f0;">
-            
-            <!-- HEADER: Plan B Royal Blue -->
-            <tr>
-              <td style="background-color:#002D72; padding:32px 32px 28px 32px; color:#ffffff;">
-                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <td style="font-size:12px; font-weight:700; letter-spacing:1.2px; color:#7CCDF7; text-transform:uppercase; padding-bottom:10px;">
-                      PLAN B MEDIA &times; {brand_upper} &nbsp;|&nbsp; พ.ย. 2569 – มิ.ย. 2570
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="font-size:11px; font-weight:700; letter-spacing:1.5px; color:#00A3E0; text-transform:uppercase; padding-bottom:6px;">
-                      SPECIAL OUT-OF-HOME PRIVILEGE
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="font-size:26px; font-weight:800; line-height:1.25; color:#ffffff; padding-bottom:18px;">
-                      EXCLUSIVE BILLBOARD CAMPAIGN
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="background-color:#003B95; padding:16px 20px; border-radius:8px; font-size:14px; line-height:1.65; color:#EAF4FF;">
-                      เรียน <strong style="color:#ffffff;">{greeting_name}</strong> ค่ะ<br>
-                      ทาง <strong style="color:#ffffff;">Plan B Media</strong> ขอขอบพระคุณที่ไว้วางใจในสื่อโฆษณานอกบ้านของเราเสมอมา เพื่อสนับสนุนการเติบโตของ <strong style="color:#ffffff;">{brand_display}</strong> สู่สายตาผู้บริโภคคุณภาพและคนทำงานเมือง ขอมอบสิทธิพิเศษแคมเปญบิลบอร์ดช่วง <strong style="color:#ffffff;">พฤศจิกายน 2569 – มิถุนายน 2570</strong> ค่ะ
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- ACCENT BAR -->
-            <tr>
-              <td height="4" style="background-color:#00A3E0; font-size:0; line-height:0;">&nbsp;</td>
-            </tr>
-
-            <!-- 3 HIGHLIGHT CARDS -->
-            <tr>
-              <td style="padding:28px 24px 12px 24px; background-color:#ffffff;">
-                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                  <tr>
-                    <!-- Card 1: Discount -->
-                    <td width="32%" valign="top" style="background-color:#002D72; padding:20px 16px; border-radius:8px; color:#ffffff;">
-                      <div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#7CCDF7; margin-bottom:6px;">DISCOUNT</div>
-                      <div style="font-size:28px; font-weight:800; color:#ffffff; line-height:1.1; margin-bottom:8px;">30% OFF</div>
-                      <div style="font-size:13px; font-weight:700; color:#ffffff; margin-bottom:4px;">ส่วนลดค่าสื่อพิเศษ</div>
-                      <div style="font-size:11px; line-height:1.45; color:#CBE3FF;">ส่วนลด 30% จากราคา Rate Card ปกติ</div>
-                    </td>
-                    
-                    <td width="2%">&nbsp;</td>
-
-                    <!-- Card 2: Production -->
-                    <td width="32%" valign="top" style="background-color:#0057B8; padding:20px 16px; border-radius:8px; color:#ffffff;">
-                      <div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#BAE6FD; margin-bottom:6px;">PRODUCTION</div>
-                      <div style="font-size:28px; font-weight:800; color:#ffffff; line-height:1.1; margin-bottom:8px;">FREE</div>
-                      <div style="font-size:13px; font-weight:700; color:#ffffff; margin-bottom:4px;">ค่าผลิตชิ้นงาน 1 ครั้ง</div>
-                      <div style="font-size:11px; line-height:1.45; color:#E0F2FE;">ภายใน 12 เดือน + ประกันภาพพิมพ์ 3 เดือน</div>
-                    </td>
-
-                    <td width="2%">&nbsp;</td>
-
-                    <!-- Card 3: Nationwide -->
-                    <td width="32%" valign="top" style="background-color:#F0F7FF; padding:20px 16px; border-radius:8px; color:#002D72;">
-                      <div style="font-size:11px; font-weight:700; letter-spacing:1px; color:#0057B8; margin-bottom:6px;">NATIONWIDE</div>
-                      <div style="font-size:28px; font-weight:800; color:#002D72; line-height:1.1; margin-bottom:8px;">230+</div>
-                      <div style="font-size:13px; font-weight:700; color:#002D72; margin-bottom:4px;">ป้ายทำเลศักยภาพสูง</div>
-                      <div style="font-size:11px; line-height:1.45; color:#475569;">กรุงเทพฯ ปริมณฑล และหัวเมืองใหญ่</div>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- GOOGLE DRIVE CTA -->
-            <tr>
-              <td style="padding:12px 24px 24px 24px; background-color:#ffffff;">
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F8FAFC; border-radius:8px; border:1px solid #e2e8f0;">
-                  <tr>
-                    <td style="padding:18px 20px;">
-                      <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                        <tr>
-                          <td valign="middle">
-                            <div style="font-size:14px; font-weight:700; color:#002D72; margin-bottom:4px;">รายชื่อและตำแหน่งป้ายทั้งหมด (230+ ทำเล)</div>
-                            <div style="font-size:12px; color:#64748B;">คลิกเพื่อเปิดดูรูปภาพทำเล ขนาดป้าย และพิกัดใน Google Drive</div>
-                          </td>
-                          <td align="right" valign="middle" style="padding-left:12px;">
-                            <a href="{drive_url}" target="_blank" style="display:inline-block; background-color:#0057B8; color:#ffffff; font-size:13px; font-weight:700; text-decoration:none; padding:11px 18px; border-radius:6px; white-space:nowrap;">
-                              ดูทำเลป้ายทั้งหมด &rarr;
-                            </a>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- KEY TERMS -->
-            <tr>
-              <td style="padding:0 24px 28px 24px; background-color:#ffffff;">
-                <div style="font-size:12px; font-weight:700; color:#002D72; margin-bottom:8px;">เงื่อนไขสำคัญของแคมเปญ:</div>
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:12px; line-height:1.6; color:#475569;">
-                  <tr>
-                    <td width="16" valign="top" style="color:#00A3E0; font-weight:bold;">&bull;</td>
-                    <td style="padding-bottom:4px;">ระยะเวลาแคมเปญตั้งแต่ <strong>พฤศจิกายน 2569 – มิถุนายน 2570</strong> (สัญญาขั้นต่ำ 3 เดือน)</td>
-                  </tr>
-                  <tr>
-                    <td width="16" valign="top" style="color:#00A3E0; font-weight:bold;">&bull;</td>
-                    <td style="padding-bottom:4px;">สิทธิ์ <strong>ฟรีค่าผลิต 1 ครั้ง</strong> มอบให้ลูกค้าที่จองป้ายนั้นเป็นรายแรกของปี</td>
-                  </tr>
-                  <tr>
-                    <td width="16" valign="top" style="color:#00A3E0; font-weight:bold;">&bull;</td>
-                    <td>ราคาส่วนลด 30% ไม่รวมภาษีมูลค่าเพิ่ม และขึ้นอยู่กับสถานะป้ายว่าง ณ วันที่จอง</td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-
-            <!-- FOOTER -->
-            <tr>
-              <td style="background-color:#F1F5F9; padding:20px 32px; font-size:13px; line-height:1.6; color:#334155;">
-                หากสนใจทำเลใดเป็นพิเศษ สามารถแจ้งพลอยได้เลยนะคะ ยินดีเช็กสถานะคิวว่างและจัดทำใบเสนอราคาให้ค่ะ<br>
-                <strong style="color:#002D72;">ขอบคุณค่ะ — {sale_name} (Plan B Media)</strong><br>
-                <span style="font-size:12px; color:#64748B;">📞 {phone_num} &nbsp;|&nbsp; ✉️ <a href="mailto:{sale_email}" style="color:#0057B8; text-decoration:none;">{sale_email}</a></span>
-              </td>
-            </tr>
-
-          </table>
-        </td>
-      </tr>
-    </table>
-    </body>
-    </html>
-    """
-
-
-# 🤖 AI ENGINE (ดึงรายชื่อโมเดลจริง + บันทึก HTTP Status 200 และ Timestamp ชัดเจน)
-def run_ai_smart_match_and_pitch(target_row, index_hint=0):
-    c_name, comp_name = extract_sheet_data(target_row)
-    company_display = comp_name or c_name or "ลูกค้าทั่วไป"
-
-    extra_context = {
-        str(k): str(v)
-        for k, v in target_row.items()
-        if pd.notna(v)
-        and str(k).strip().lower()
-        not in ["ส่งอีเมล?", "ที่มา", "email", "cc", "no", "ลำดับ"]
-        and str(v).strip() not in ["", "-", "nan", "None"]
-    }
-
+# 🤖 AI ENGINE (ดึงรายชื่อโมเดลจริงจากบัญชีอัตโนมัติ + บันทึก HTTP Status 200 ชัดเจน)
+def run_ai_smart_match_and_pitch(contact_name, company_name, index_hint=0):
     fallback_options = [
         "The 20",
         "Central Network [New Package]",
@@ -564,16 +393,466 @@ def run_ai_smart_match_and_pitch(target_row, index_hint=0):
         "rama 9 connected",
     ]
     fallback_media = fallback_options[index_hint % len(fallback_options)]
-    req_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     if not GEMINI_API_KEY:
         return (
             fallback_media,
-            f"AI แนะนำสื่อ {fallback_media} สำหรับ {company_display}",
-            f"ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การสร้างความโดดเด่นให้กับแบรนด์ {company_display} ค่ะ",
-            {"timestamp": req_time, "source": "FALLBACK", "status": "No API Key"},
+            f"AI แนะนำสื่อ {fallback_media} สำหรับ {company_name}",
+            f"ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การสร้างความโดดเด่นให้กับแบรนด์ {company_name} ค่ะ",
+            {"status": "Fallback (No API Key)"},
         )
 
+    # 1. ดึงรายชื่อโมเดลที่ Key นี้มีสิทธิ์ใช้งานจริงจาก Google
     available_models = []
     try:
-        list_url = f"https://generativelanguage.goog
+        list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}"
+        list_req = urllib.request.Request(
+            list_url, headers={"x-goog-api-key": GEMINI_API_KEY}
+        )
+        with urllib.request.urlopen(list_req, timeout=10) as list_resp:
+            models_data = json.loads(list_resp.read().decode("utf-8"))
+            for m in models_data.get("models", []):
+                if "generateContent" in m.get("supportedGenerationMethods", []):
+                    m_name = m["name"].replace("models/", "")
+                    if "flash" in m_name.lower():
+                        available_models.append(m_name)
+    except Exception:
+        pass
+
+    available_models.sort(reverse=True)
+    for backup in [
+        "gemini-3.8-flash",
+        "gemini-3.0-flash",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+    ]:
+        if backup not in available_models:
+            available_models.append(backup)
+
+    media_context = {
+        k: v.get("description", "") for k, v in MEDIA_FOLDERS.items()
+    }
+    prompt = f"ลูกค้า: {company_name}, เลือกสื่อจาก: {json.dumps(media_context, ensure_ascii=False)} ตอบเป็น JSON: {{'selected_media': 'ชื่อสื่อ', 'reason': 'เหตุผล', 'pitch': 'ข้อความเกริ่นนำ 2 บรรทัด'}}"
+    data = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"response_mime_type": "application/json"},
+    }
+
+    last_error = "Unknown Error"
+    for model_name in available_models[:4]:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
+            headers = {
+                "Content-Type": "application/json",
+                "x-goog-api-key": GEMINI_API_KEY,
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(data).encode("utf-8"),
+                headers=headers,
+            )
+
+            with urllib.request.urlopen(req, timeout=15) as response:
+                http_code = response.getcode()
+                raw_response_str = response.read().decode("utf-8")
+                raw_json_obj = json.loads(raw_response_str)
+                res_json = json.loads(
+                    raw_json_obj["candidates"][0]["content"]["parts"][0]["text"]
+                )
+                s_media = res_json.get("selected_media", fallback_media)
+                if s_media not in MEDIA_FOLDERS:
+                    s_media = fallback_media
+
+                audit_evidence = {
+                    "http_status": http_code,
+                    "status_text": f"HTTP {http_code} OK (Success)",
+                    "model_used": model_name,
+                    "raw_google_response": raw_json_obj,
+                }
+                return (
+                    s_media,
+                    res_json.get("reason", ""),
+                    res_json.get("pitch", ""),
+                    audit_evidence,
+                )
+        except Exception as e:
+            last_error = f"[{model_name}] {str(e)}"
+            continue
+
+    return (
+        fallback_media,
+        "AI วิเคราะห์ธุรกิจและเลือกสื่อที่เหมาะสม",
+        f"ขอแนะนำสื่อโฆษณาทำเลศักยภาพสูงที่ตอบโจทย์แบรนด์ {company_name} ค่ะ",
+        {"error": last_error, "checked_models": available_models[:4]},
+    )
+
+
+# 📎 HELPER FUNCTION: ดาวน์โหลดรูปภาพจาก GitHub เพื่อแนบแบบ CID (ป้องกัน Gmail บล็อกรูป)
+def attach_cid_image(msg_root, image_filename, cid_name):
+    try:
+        img_url = f"{GITHUB_RAW_BASE}{image_filename}"
+        resp = requests.get(img_url, timeout=8)
+        if resp.status_code == 200:
+            mime_img = MIMEImage(resp.content)
+            mime_img.add_header("Content-ID", f"<{cid_name}>")
+            mime_img.add_header(
+                "Content-Disposition", "inline", filename=image_filename
+            )
+            msg_root.attach(mime_img)
+    except Exception:
+        pass
+
+
+# ==========================================
+# SIDEBAR & STATE (เดิม 100%)
+# ==========================================
+st.sidebar.title("⚙️ ข้อมูลผู้ส่ง (Plan B Media)")
+user_name = st.sidebar.text_input("ชื่อ-นามสกุล ผู้ส่ง", value="วิชญาดา (พลอย)")
+user_email = st.sidebar.text_input(
+    "อีเมลองค์กร (ผู้ส่งที่จะโชว์หน้าซอง)", value=PLANB_EMAIL
+)
+user_phone = st.sidebar.text_input("เบอร์โทรศัพท์", value="064-542-4441")
+
+gmail_sender = st.sidebar.text_input("บัญชี Gmail ที่ใช้ส่ง", value=GMAIL_USER)
+sender_password = st.sidebar.text_input(
+    "Google App Password", value=GMAIL_APP_PASS, type="password"
+)
+sheet_url_input = st.sidebar.text_input(
+    "Google Sheet URL", value=DEFAULT_SHEET_URL
+)
+
+step = st.sidebar.radio(
+    "เลือกขั้นตอน:",
+    [
+        "STEP 01 : จัดการรายชื่อลูกค้า",
+        "STEP 02 : เลือกเนื้อหา & พรีวิว",
+        "STEP 03 : ยืนยันยอด & กดส่งอีเมล",
+    ],
+)
+app_mode = st.sidebar.selectbox(
+    "เลือกประเภทอีเมลที่ต้องการส่ง:",
+    [
+        "1️⃣ New Media (เสนอขายแพ็กเกจสื่อเดิม)",
+        "2️⃣ Credential (แนะนำตัวลูกค้าใหม่)",
+        "3️⃣ Magnetic Report (รายงานสถิติ OOH ประจำเดือน)",
+    ],
+)
+
+if "recipients" not in st.session_state:
+    st.session_state.recipients = []
+if "editor_key" not in st.session_state:
+    st.session_state.editor_key = 0
+if "ai_results" not in st.session_state:
+    st.session_state.ai_results = {}
+if "raw_api_logs" not in st.session_state:
+    st.session_state.raw_api_logs = {}
+
+st.title("📢 PLAN B MEDIA • AUTOMATION SYSTEM EMAIL")
+
+# ==========================================
+# STEP 01
+# ==========================================
+if step == "STEP 01 : จัดการรายชื่อลูกค้า":
+    st.subheader("👥 STEP 01 : จัดการรายชื่อลูกค้าผู้รับ (รองรับ CC Email)")
+    col1, col2 = st.columns([1, 1])
+    with col1:
+        if st.button("🔄 โหลดรายชื่อจาก Google Sheet Real-time"):
+            csv_url = get_csv_url(sheet_url_input)
+            if csv_url:
+                df = pd.read_csv(csv_url).dropna(how="all")
+                if "CC" not in df.columns:
+                    df["CC"] = ""
+                st.session_state.recipients = [
+                    {"ส่งอีเมล?": True, "ที่มา": "Google Sheets", **row.to_dict()}
+                    for _, row in df.iterrows()
+                ]
+                st.session_state.editor_key += 1
+                st.success(
+                    f"✅ ดึงรายชื่อสำเร็จ {len(st.session_state.recipients)} รายชื่อ!"
+                )
+    with col2:
+        nc = st.text_input("ชื่อบริษัท / แบรนด์")
+        nn = st.text_input("ชื่อผู้ติดต่อ")
+        ne = st.text_input("อีเมลผู้รับหลัก (To)")
+        ncc = st.text_input("CC Email (ถ้ามี คั่นด้วยเครื่องหมายจุลภาค ,)")
+        if st.button("➕ เพิ่มลูกค้ารายนี้"):
+            if ne:
+                st.session_state.recipients.append(
+                    {
+                        "ส่งอีเมล?": True,
+                        "ที่มา": "Manual",
+                        "Company Name": nc.strip(),
+                        "Name": nn.strip(),
+                        "Email": ne.strip(),
+                        "CC": ncc.strip(),
+                    }
+                )
+                st.session_state.editor_key += 1
+
+    if st.session_state.recipients:
+        edited_df = st.data_editor(
+            pd.DataFrame(st.session_state.recipients),
+            key=f"editor_{st.session_state.editor_key}",
+            use_container_width=True,
+        )
+        st.session_state.recipients = edited_df.to_dict("records")
+
+# ==========================================
+# STEP 02 : PREVIEW & AUDIT LOG
+# ==========================================
+elif step == "STEP 02 : เลือกเนื้อหา & พรีวิว":
+    st.subheader(f"🖼️ STEP 02 : พรีวิวอีเมลโหมด [{app_mode.split(' ')[1]}]")
+    selected_targets = [
+        r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
+    ]
+
+    if not selected_targets:
+        st.warning("⚠️ กรุณากลับไปเลือกรายชื่อลูกค้าใน STEP 01 ก่อนค่ะ")
+    else:
+        if "1️⃣" in app_mode:
+            if st.button(
+                "🤖 ให้ AI วิเคราะห์ & เลือกสื่อ OOH ให้ทุกแบรนด์พร้อมกัน",
+                type="primary",
+            ):
+                for idx, target in enumerate(selected_targets):
+                    c_name, comp_name = extract_sheet_data(target)
+                    res_tuple = run_ai_smart_match_and_pitch(
+                        c_name, comp_name or "ลูกค้า", idx
+                    )
+                    s_media, r_reason, p_pitch = (
+                        res_tuple[0],
+                        res_tuple[1],
+                        res_tuple[2],
+                    )
+                    raw_log = res_tuple[3] if len(res_tuple) > 3 else {}
+
+                    email_k = str(target.get("Email") or f"c_{idx}")
+                    st.session_state.ai_results[email_k] = {
+                        "media": s_media,
+                        "reason": r_reason,
+                        "pitch": p_pitch,
+                    }
+                    st.session_state.raw_api_logs[email_k] = raw_log
+                st.success("✅ AI ประมวลผลเรียบร้อยแล้วค่ะ!")
+
+        if st.session_state.raw_api_logs:
+            with st.expander(
+                "🔍 [Evidence for Audit] Real-time Gemini API JSON Output Response",
+                expanded=False,
+            ):
+                st.info(
+                    "💡 คลิกเปิดกล่องนี้เพื่อแคปภาพ Raw Response สดๆ จาก Google ไปใส่สไลด์ส่งตรวจได้ค่ะ"
+                )
+                st.json(st.session_state.raw_api_logs)
+
+        for idx, target in enumerate(selected_targets, 1):
+            c_name, comp_name = extract_sheet_data(target)
+            email_key = str(target.get("Email") or f"c_{idx-1}").strip()
+            cc_email = str(target.get("CC") or "").strip()
+
+            if c_name and comp_name:
+                greeting_name = f"คุณ{c_name} ({comp_name})"
+                closing_target = f"คุณ{c_name}"
+            elif comp_name:
+                greeting_name = f"ทีมงานการตลาด {comp_name}"
+                closing_target = f"ทางแบรนด์ {comp_name}"
+            elif c_name:
+                greeting_name = f"คุณ{c_name}"
+                closing_target = f"คุณ{c_name}"
+            else:
+                greeting_name = "ทีมงานผู้ดูแลฝ่ายการตลาด"
+                closing_target = "ทางองค์กรของท่าน"
+
+            if "2️⃣" in app_mode:
+                preview_html = build_credential_card_html(
+                    greeting_name,
+                    closing_target,
+                    user_name,
+                    user_phone,
+                    user_email,
+                    is_cid=False,
+                )
+            else:
+                ai_data = st.session_state.ai_results.get(email_key, {})
+                selected_media = ai_data.get(
+                    "media",
+                    list(MEDIA_FOLDERS.keys())[(idx - 1) % len(MEDIA_FOLDERS)],
+                )
+                ai_pitch = ai_data.get(
+                    "pitch",
+                    "ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การเติบโตของคุณค่ะ",
+                )
+                preview_html = build_new_media_card_html(
+                    selected_media,
+                    greeting_name,
+                    closing_target,
+                    user_name,
+                    user_phone,
+                    ai_pitch,
+                    user_email,
+                    is_cid=False,
+                )
+
+            cc_info = f" | 📑 CC: {cc_email}" if cc_email else ""
+            with st.expander(
+                f"📌 [{idx}/{len(selected_targets)}] พรีวิวการ์ดอีเมล: {greeting_name}{cc_info}",
+                expanded=True,
+            ):
+                st.components.v1.html(preview_html, height=850, scrolling=True)
+
+# ==========================================
+# STEP 03 : SEND BATCH EMAILS
+# ==========================================
+elif step == "STEP 03 : ยืนยันยอด & กดส่งอีเมล":
+    st.subheader(
+        f"🚀 STEP 03 : ยืนยันยอดและกดส่งอีเมลโหมด [{app_mode.split(' ')[1]}]"
+    )
+    selected_targets = [
+        r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
+    ]
+
+    if not selected_targets:
+        st.warning("⚠️ กรุณากลับไปเลือกรายชื่อลูกค้าใน STEP 01 ก่อนค่ะ")
+    else:
+        st.info(
+            f"📊 จำนวนอีเมลที่พร้อมส่งทั้งหมด: **{len(selected_targets)} รายชื่อ** | ผู้ส่งหน้าซอง: **{user_name} <{user_email}>**"
+        )
+
+        if st.button(
+            f"📤 ยืนยันและส่งอีเมลทั้งหมด ({len(selected_targets)} ฉบับ)",
+            type="primary",
+        ):
+            if not gmail_sender or not sender_password:
+                st.error(
+                    "❌ กรุณากรอกบัญชี Gmail และ App Password ในเมนูด้านซ้ายก่อนกดส่งค่ะ"
+                )
+            else:
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                success_count = 0
+
+                try:
+                    server = smtplib.SMTP("smtp.gmail.com", 587)
+                    server.starttls()
+                    server.login(gmail_sender.strip(), sender_password.strip())
+
+                    for idx, target in enumerate(selected_targets):
+                        to_email = str(target.get("Email") or "").strip()
+                        cc_raw = str(target.get("CC") or "").strip()
+                        cc_list = [
+                            c.strip() for c in cc_raw.split(",") if c.strip()
+                        ]
+
+                        if not to_email:
+                            continue
+
+                        c_name, comp_name = extract_sheet_data(target)
+                        email_key = str(
+                            target.get("Email") or f"c_{idx}"
+                        ).strip()
+
+                        if c_name and comp_name:
+                            greeting_name = f"คุณ{c_name} ({comp_name})"
+                            closing_target = f"คุณ{c_name}"
+                        elif comp_name:
+                            greeting_name = f"ทีมงานการตลาด {comp_name}"
+                            closing_target = f"ทางแบรนด์ {comp_name}"
+                        elif c_name:
+                            greeting_name = f"คุณ{c_name}"
+                            closing_target = f"คุณ{c_name}"
+                        else:
+                            greeting_name = "ทีมงานผู้ดูแลฝ่ายการตลาด"
+                            closing_target = "ทางองค์กรของท่าน"
+
+                        msg = MIMEMultipart("related")
+                        msg["From"] = formataddr((user_name, user_email))
+                        msg["Reply-To"] = user_email
+                        msg["To"] = to_email
+                        if cc_list:
+                            msg["Cc"] = ", ".join(cc_list)
+
+                        if "2️⃣" in app_mode:
+                            msg["Subject"] = (
+                                "[Plan B Media] แนะนำบริษัทและสื่อโฆษณานอกบ้าน (Out-of-Home Media Credential 2026)"
+                            )
+                            html_content = build_credential_card_html(
+                                greeting_name,
+                                closing_target,
+                                user_name,
+                                user_phone,
+                                user_email,
+                                is_cid=True,
+                            )
+                            msg_alt = MIMEMultipart("alternative")
+                            msg.attach(msg_alt)
+                            msg_alt.attach(MIMEText(html_content, "html", "utf-8"))
+
+                            attach_cid_image(msg, "Classic.png", "ooh_classic")
+                            attach_cid_image(msg, "Digital.jpg", "ooh_digital")
+                            attach_cid_image(msg, "Retail.jpg", "ooh_retail")
+                            attach_cid_image(msg, "Transit.jpg", "ooh_transit")
+                            attach_cid_image(msg, "Airport.jpg", "ooh_airport")
+                            attach_cid_image(
+                                msg, "International.png", "ooh_international"
+                            )
+                            attach_cid_image(
+                                msg, "footer_banner.jpg", "ooh_footer_banner"
+                            )
+                        else:
+                            ai_data = st.session_state.ai_results.get(
+                                email_key, {}
+                            )
+                            selected_media = ai_data.get(
+                                "media",
+                                list(MEDIA_FOLDERS.keys())[
+                                    idx % len(MEDIA_FOLDERS)
+                                ],
+                            )
+                            ai_pitch = ai_data.get(
+                                "pitch",
+                                "ขอแนะนำสื่อโฆษณาคุณภาพทำเลศักยภาพสูง ที่ตอบโจทย์การเติบโตของคุณค่ะ",
+                            )
+                            info = MEDIA_FOLDERS.get(
+                                selected_media, MEDIA_FOLDERS["The 20"]
+                            )
+                            msg["Subject"] = info["subject"]
+
+                            html_content = build_new_media_card_html(
+                                selected_media,
+                                greeting_name,
+                                closing_target,
+                                user_name,
+                                user_phone,
+                                ai_pitch,
+                                user_email,
+                                is_cid=True,
+                            )
+                            msg_alt = MIMEMultipart("alternative")
+                            msg.attach(msg_alt)
+                            msg_alt.attach(MIMEText(html_content, "html", "utf-8"))
+
+                            imgs = info.get("images", [])
+                            for i_idx, img_f in enumerate(imgs[:3]):
+                                attach_cid_image(
+                                    msg, img_f, f"media_img_{i_idx}"
+                                )
+
+                        all_recipients = [to_email] + cc_list
+                        server.sendmail(
+                            gmail_sender.strip(),
+                            all_recipients,
+                            msg.as_string(),
+                        )
+                        success_count += 1
+                        progress_bar.progress((idx + 1) / len(selected_targets))
+                        status_text.text(
+                            f"⏳ กำลังส่ง ({idx + 1}/{len(selected_targets)}): {to_email}"
+                        )
+
+                    server.quit()
+                    st.success(
+                        f"🎉 ส่งอีเมลสำเร็จครบทั้ง {success_count} ฉบับเรียบร้อยแล้วค่ะ!"
+                    )
+                    st.balloons()
+                except Exception as e:
+                    st.error(f"❌ เกิดข้อผิดพลาดในการส่งอีเมล: {e}")
