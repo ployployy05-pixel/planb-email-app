@@ -159,7 +159,7 @@ def extract_sheet_data(record):
       comp_name = val_str
       break
 
-  invalid_terms = ["-", "none", "nan", "null", ""]
+  invalid_terms = ["-", "--", "none", "nan", "null", ""]
   if c_name.lower() in invalid_terms:
     c_name = ""
   if comp_name.lower() in invalid_terms:
@@ -763,19 +763,6 @@ sheet_url_input = st.sidebar.text_input(
     "Google Sheet URL", value=DEFAULT_SHEET_URL
 )
 
-if "active_step" not in st.session_state:
-  st.session_state.active_step = 1
-if "recipients" not in st.session_state:
-  st.session_state.recipients = []
-if "editor_key" not in st.session_state:
-  st.session_state.editor_key = 0
-if "ai_results" not in st.session_state:
-  st.session_state.ai_results = {}
-if "raw_api_logs" not in st.session_state:
-  st.session_state.raw_api_logs = {}
-
-st.title("📢 PLAN B MEDIA • AUTOMATION SYSTEM EMAIL")
-
 app_mode = st.sidebar.selectbox(
     "เลือกประเภทอีเมลที่ต้องการส่ง:",
     [
@@ -797,7 +784,21 @@ elif "3️⃣" in app_mode:
 else:
   drive_url_input = ""
 
-# ปุ่มคลิกแยกแต่ละสเต็ป
+if "active_step" not in st.session_state:
+  st.session_state.active_step = 1
+if "recipients" not in st.session_state:
+  st.session_state.recipients = []
+if "editor_key" not in st.session_state:
+  st.session_state.editor_key = 0
+if "ai_results" not in st.session_state:
+  st.session_state.ai_results = {}
+if "raw_api_logs" not in st.session_state:
+  st.session_state.raw_api_logs = {}
+if "sheet_loaded_msg" not in st.session_state:
+  st.session_state.sheet_loaded_msg = ""
+
+st.title("📢 PLAN B MEDIA • AUTOMATION SYSTEM EMAIL")
+
 step_cols = st.columns(3)
 with step_cols[0]:
   if st.button(
@@ -827,7 +828,7 @@ with step_cols[2]:
 st.divider()
 
 # ==========================================
-# STEP 01
+# STEP 01 (เลย์เอาต์เดิม + ปุ่มกดเอาลูกค้าออก)
 # ==========================================
 if st.session_state.active_step == 1:
   st.subheader("👥 STEP 01 : จัดการรายชื่อลูกค้าผู้รับ (รองรับ CC Email)")
@@ -844,9 +845,12 @@ if st.session_state.active_step == 1:
             for _, row in df.iterrows()
         ]
         st.session_state.editor_key += 1
-        st.success(
+        st.session_state.sheet_loaded_msg = (
             f"✅ ดึงรายชื่อสำเร็จ {len(st.session_state.recipients)} รายชื่อ!"
         )
+    if st.session_state.sheet_loaded_msg:
+      st.success(st.session_state.sheet_loaded_msg)
+
   with col2:
     nc = st.text_input("ชื่อบริษัท / แบรนด์")
     nn = st.text_input("ชื่อผู้ติดต่อ")
@@ -865,6 +869,7 @@ if st.session_state.active_step == 1:
             }
         )
         st.session_state.editor_key += 1
+        st.rerun()
 
   if st.session_state.recipients:
     edited_df = st.data_editor(
@@ -874,9 +879,35 @@ if st.session_state.active_step == 1:
     )
     st.session_state.recipients = edited_df.to_dict("records")
 
-  if st.button("ถัดไป: STEP 02 เลือกเนื้อหา & พรีวิว ➔", type="primary"):
-    st.session_state.active_step = 2
-    st.rerun()
+    # แถบปุ่มกดเอาลูกค้าออก
+    st.markdown("**🗑️ เอาลูกค้ารายชื่อออกจากรายการ:**")
+    remove_labels = []
+    for i, r in enumerate(st.session_state.recipients):
+      c_n, comp_n = extract_sheet_data(r)
+      em_v = str(r.get("Email") or "").strip()
+      disp_n = comp_n or c_n or "ไม่ระบุชื่อ"
+      remove_labels.append((i, f"แถวที่ {i + 1}: {disp_n} ({em_v or '-'})"))
+
+    col_rm1, col_rm2, col_rm3 = st.columns([2, 1, 1])
+    with col_rm1:
+      rm_idx = st.selectbox(
+          "เลือกรายชื่อที่ต้องการเอาออก",
+          options=[x[0] for x in remove_labels],
+          format_func=lambda idx_val: dict(remove_labels)[idx_val],
+          label_visibility="collapsed",
+      )
+    with col_rm2:
+      if st.button("🗑️ เอาลูกค้ารายนี้ออก", use_container_width=True):
+        st.session_state.recipients.pop(rm_idx)
+        st.session_state.editor_key += 1
+        st.rerun()
+    with col_rm3:
+      if st.button("🧹 เอาแถวที่ไม่ได้ติ๊กออก", use_container_width=True):
+        st.session_state.recipients = [
+            r for r in st.session_state.recipients if r.get("ส่งอีเมล?") == True
+        ]
+        st.session_state.editor_key += 1
+        st.rerun()
 
 # ==========================================
 # STEP 02 : PREVIEW & AUDIT LOG
@@ -889,9 +920,6 @@ elif st.session_state.active_step == 2:
 
   if not selected_targets:
     st.warning("⚠️ กรุณากลับไปเลือกรายชื่อลูกค้าใน STEP 01 ก่อนค่ะ")
-    if st.button("⬅️ กลับไป STEP 01"):
-      st.session_state.active_step = 1
-      st.rerun()
   else:
     if "1️⃣" in app_mode:
       if st.button(
@@ -994,18 +1022,6 @@ elif st.session_state.active_step == 2:
       ):
         components.html(card_html, height=760, scrolling=True)
 
-    col_nav1, col_nav2 = st.columns([1, 1])
-    with col_nav1:
-      if st.button("⬅️ ย้อนกลับไป STEP 01"):
-        st.session_state.active_step = 1
-        st.rerun()
-    with col_nav2:
-      if st.button(
-          "ถัดไป: STEP 03 ยืนยันยอด & กดส่งอีเมล ➔", type="primary"
-      ):
-        st.session_state.active_step = 3
-        st.rerun()
-
 # ==========================================
 # STEP 03 : ยืนยันยอด & กดส่งอีเมล
 # ==========================================
@@ -1017,9 +1033,6 @@ else:
 
   if not selected_targets:
     st.warning("⚠️ ยังไม่มีรายชื่อที่เลือกส่งอีเมลใน STEP 01 ค่ะ")
-    if st.button("⬅️ กลับไป STEP 01"):
-      st.session_state.active_step = 1
-      st.rerun()
   else:
     st.write(f"จำนวนรายชื่อที่เลือกไว้: **{len(selected_targets)}** รายการ")
     st.dataframe(
@@ -1032,127 +1045,117 @@ else:
         " และยืนยันการส่งอีเมล"
     )
 
-    col_s1, col_s2 = st.columns([1, 2])
-    with col_s1:
-      if st.button("⬅️ ย้อนกลับไป STEP 02"):
-        st.session_state.active_step = 2
-        st.rerun()
-    with col_s2:
-      if st.button(
-          "🚀 ยืนยันและส่งอีเมลตามรายชื่อที่เลือก",
-          type="primary",
-          disabled=not confirm_box,
-      ):
-        sent_ok, sent_fail = 0, 0
-        for idx, target in enumerate(selected_targets):
-          to_addr = str(target.get("Email") or "").strip()
-          if not to_addr:
-            sent_fail += 1
-            continue
+    if st.button(
+        "🚀 ยืนยันและส่งอีเมลตามรายชื่อที่เลือก",
+        type="primary",
+        disabled=not confirm_box,
+    ):
+      sent_ok, sent_fail = 0, 0
+      for idx, target in enumerate(selected_targets):
+        to_addr = str(target.get("Email") or "").strip()
+        if not to_addr:
+          sent_fail += 1
+          continue
 
-          c_name, comp_name = extract_sheet_data(target)
-          email_key = str(target.get("Email") or f"c_{idx}").strip()
-          greeting_name, closing_target = build_greeting_and_closing(
-              c_name, comp_name
-          )
-          brand_disp = comp_name or c_name or "ลูกค้า"
-          cid_imgs = []
-
-          if "1️⃣" in app_mode:
-            res_item = st.session_state.ai_results.get(email_key)
-            if not res_item:
-              s_media, r_reason, p_pitch, _ = run_ai_smart_match_and_pitch(
-                  c_name, comp_name or "ลูกค้า", idx
-              )
-              res_item = {
-                  "media": s_media,
-                  "reason": r_reason,
-                  "pitch": p_pitch,
-              }
-            m_key = res_item["media"]
-            subject_line = MEDIA_FOLDERS.get(m_key, MEDIA_FOLDERS["The 20"])[
-                "subject"
-            ]
-            imgs = MEDIA_FOLDERS.get(m_key, MEDIA_FOLDERS["The 20"]).get(
-                "images", ["the20_1.jpg", "the20_2.jpg", "the20_3.jpg"]
-            )
-            cid_imgs = [
-                (img_f, f"media_img_{i}") for i, img_f in enumerate(imgs)
-            ]
-            html_body = build_new_media_card_html(
-                media_key=m_key,
-                greeting_name=greeting_name,
-                closing_target=closing_target,
-                sale_name=user_name,
-                phone_num=user_phone,
-                ai_pitch=res_item["pitch"],
-                sale_email=user_email,
-                is_cid=True,
-            )
-          elif "2️⃣" in app_mode:
-            subject_line = (
-                "[Plan B Media] Company Credential 2026 —"
-                " นำเสนอสื่อโฆษณานอกบ้าน"
-            )
-            cid_imgs = [
-                ("Classic.png", "ooh_classic"),
-                ("Digital.jpg", "ooh_digital"),
-                ("Retail.jpg", "ooh_retail"),
-                ("Transit.jpg", "ooh_transit"),
-                ("Airport.jpg", "ooh_airport"),
-                ("International.png", "ooh_international"),
-                ("footer_banner.jpg", "ooh_footer_banner"),
-            ]
-            html_body = build_credential_card_html(
-                greeting_name=greeting_name,
-                closing_target=closing_target,
-                sale_name=user_name,
-                phone_num=user_phone,
-                sale_email=user_email,
-                drive_url=drive_url_input or CREDENTIAL_DRIVE_URL_DEFAULT,
-                is_cid=True,
-            )
-          else:
-            subject_line = f"[Plan B Media] Magnetic Report — {brand_disp}"
-            html_body = build_magnetic_report_card_html(
-                greeting_name=greeting_name,
-                closing_target=closing_target,
-                sale_name=user_name,
-                phone_num=user_phone,
-                sale_email=user_email,
-                brand_display=brand_disp,
-                drive_url=drive_url_input or MAGNETIC_REPORT_DRIVE_URL_DEFAULT,
-            )
-
-          try:
-            msg_root = MIMEMultipart("related")
-            msg_root["From"] = formataddr((user_name, gmail_sender))
-            msg_root["To"] = to_addr
-            msg_root["Reply-To"] = user_email
-            cc_val = str(target.get("CC") or "").strip()
-            rcpts = [to_addr]
-            if cc_val:
-              msg_root["Cc"] = cc_val
-              rcpts.extend(
-                  [x.strip() for x in cc_val.split(",") if x.strip()]
-              )
-            msg_root["Subject"] = subject_line
-
-            msg_alt = MIMEMultipart("alternative")
-            msg_root.attach(msg_alt)
-            msg_alt.attach(MIMEText(html_body, "html", "utf-8"))
-
-            for fname, cid_id in cid_imgs:
-              attach_cid_image(msg_root, fname, cid_id)
-
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=25) as server:
-              server.login(gmail_sender, sender_password)
-              server.sendmail(gmail_sender, rcpts, msg_root.as_string())
-            sent_ok += 1
-          except Exception:
-            sent_fail += 1
-
-        st.success(
-            f"ดำเนินการเสร็จสิ้น — ส่งสำเร็จ {sent_ok} รายการ, ไม่สำเร็จ"
-            f" {sent_fail} รายการ"
+        c_name, comp_name = extract_sheet_data(target)
+        email_key = str(target.get("Email") or f"c_{idx}").strip()
+        greeting_name, closing_target = build_greeting_and_closing(
+            c_name, comp_name
         )
+        brand_disp = comp_name or c_name or "ลูกค้า"
+        cid_imgs = []
+
+        if "1️⃣" in app_mode:
+          res_item = st.session_state.ai_results.get(email_key)
+          if not res_item:
+            s_media, r_reason, p_pitch, _ = run_ai_smart_match_and_pitch(
+                c_name, comp_name or "ลูกค้า", idx
+            )
+            res_item = {
+                "media": s_media,
+                "reason": r_reason,
+                "pitch": p_pitch,
+            }
+          m_key = res_item["media"]
+          subject_line = MEDIA_FOLDERS.get(m_key, MEDIA_FOLDERS["The 20"])[
+              "subject"
+          ]
+          imgs = MEDIA_FOLDERS.get(m_key, MEDIA_FOLDERS["The 20"]).get(
+              "images", ["the20_1.jpg", "the20_2.jpg", "the20_3.jpg"]
+          )
+          cid_imgs = [(img_f, f"media_img_{i}") for i, img_f in enumerate(imgs)]
+          html_body = build_new_media_card_html(
+              media_key=m_key,
+              greeting_name=greeting_name,
+              closing_target=closing_target,
+              sale_name=user_name,
+              phone_num=user_phone,
+              ai_pitch=res_item["pitch"],
+              sale_email=user_email,
+              is_cid=True,
+          )
+        elif "2️⃣" in app_mode:
+          subject_line = (
+              "[Plan B Media] Company Credential 2026 —"
+              " นำเสนอสื่อโฆษณานอกบ้าน"
+          )
+          cid_imgs = [
+              ("Classic.png", "ooh_classic"),
+              ("Digital.jpg", "ooh_digital"),
+              ("Retail.jpg", "ooh_retail"),
+              ("Transit.jpg", "ooh_transit"),
+              ("Airport.jpg", "ooh_airport"),
+              ("International.png", "ooh_international"),
+              ("footer_banner.jpg", "ooh_footer_banner"),
+          ]
+          html_body = build_credential_card_html(
+              greeting_name=greeting_name,
+              closing_target=closing_target,
+              sale_name=user_name,
+              phone_num=user_phone,
+              sale_email=user_email,
+              drive_url=drive_url_input or CREDENTIAL_DRIVE_URL_DEFAULT,
+              is_cid=True,
+          )
+        else:
+          subject_line = f"[Plan B Media] Magnetic Report — {brand_disp}"
+          html_body = build_magnetic_report_card_html(
+              greeting_name=greeting_name,
+              closing_target=closing_target,
+              sale_name=user_name,
+              phone_num=user_phone,
+              sale_email=user_email,
+              brand_display=brand_disp,
+              drive_url=drive_url_input or MAGNETIC_REPORT_DRIVE_URL_DEFAULT,
+          )
+
+        try:
+          msg_root = MIMEMultipart("related")
+          msg_root["From"] = formataddr((user_name, gmail_sender))
+          msg_root["To"] = to_addr
+          msg_root["Reply-To"] = user_email
+          cc_val = str(target.get("CC") or "").strip()
+          rcpts = [to_addr]
+          if cc_val:
+            msg_root["Cc"] = cc_val
+            rcpts.extend([x.strip() for x in cc_val.split(",") if x.strip()])
+          msg_root["Subject"] = subject_line
+
+          msg_alt = MIMEMultipart("alternative")
+          msg_root.attach(msg_alt)
+          msg_alt.attach(MIMEText(html_body, "html", "utf-8"))
+
+          for fname, cid_id in cid_imgs:
+            attach_cid_image(msg_root, fname, cid_id)
+
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=25) as server:
+            server.login(gmail_sender, sender_password)
+            server.sendmail(gmail_sender, rcpts, msg_root.as_string())
+          sent_ok += 1
+        except Exception:
+          sent_fail += 1
+
+      st.success(
+          f"ดำเนินการเสร็จสิ้น — ส่งสำเร็จ {sent_ok} รายการ, ไม่สำเร็จ"
+          f" {sent_fail} รายการ"
+      )
