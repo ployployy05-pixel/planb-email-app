@@ -170,14 +170,9 @@ def extract_sheet_data(record):
 
 def build_greeting_and_closing(c_name, comp_name):
   if c_name and comp_name:
-    greeting_name = (
-        f"คุณ{c_name} ({comp_name})"
-        if not c_name.startswith("คุณ")
-        else f"{c_name} ({comp_name})"
-    )
-    closing_target = (
-        f"คุณ{c_name}" if not c_name.startswith("คุณ") else c_name
-    )
+    c_clean = f"คุณ{c_name}" if not c_name.startswith("คุณ") else c_name
+    greeting_name = f"{c_clean} ({comp_name})"
+    closing_target = c_clean
   elif c_name:
     greeting_name = f"คุณ{c_name}" if not c_name.startswith("คุณ") else c_name
     closing_target = greeting_name
@@ -515,155 +510,84 @@ def build_magnetic_report_card_html(
 
 
 # ==========================================
-# BRAND KEYWORD MATCHING & GEMINI AI ENGINE
+# GEMINI AI ENGINE (ให้ AI คิดเลือกสื่อ + แต่งข้อความ Pitch เอง)
 # ==========================================
-def match_media_by_brand_keywords(brand_text):
-  text = str(brand_text).lower()
-  if any(
-      k in text
-      for k in [
-          "คลินิก",
-          "clinic",
-          "โรงพยาบาล",
-          "hospital",
-          "ฟาร์มา",
-          "pharma",
-          "ยา",
-          "med",
-          "ทันตกรรม",
-          "dental",
-          "ออฟฟิศ",
-          "office",
-          "b2b",
-          "สถาบัน",
-          "academy",
-          "school",
-          "มหาวิทยาลัย",
-          "university",
-      ]
-  ):
-    return (
-        "rama 9 connected",
-        (
-            "จับคู่จากคำสำคัญในชื่อแบรนด์/ข้อมูลที่ปรากฏกลุ่มคลินิก/สุขภาพ/B2B/สถาบัน"
-            " เข้ากับทำเล CBD พระราม 9"
-        ),
+def get_available_gemini_models():
+  models = []
+  try:
+    list_url = f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}"
+    req = urllib.request.Request(
+        list_url, headers={"x-goog-api-key": GEMINI_API_KEY}
     )
-  if any(
-      k in text
-      for k in [
-          "แฟชั่น",
-          "fashion",
-          "สกินแคร์",
-          "skincare",
-          "เครื่องสำอาง",
-          "cosmetic",
-          "คอสเม",
-          "รองเท้า",
-          "sneaker",
-          "สนีกเกอร์",
-          "อาหาร",
-          "food",
-          "ฟู้ด",
-          "เบเกอรี่",
-          "bakery",
-          "สปา",
-          "spa",
-          "บิวตี้",
-          "beauty",
-          "retail",
-          "ร้าน",
-      ]
-  ):
-    return (
-        "Central Network [New Package]",
-        (
-            "จับคู่จากคำสำคัญในชื่อแบรนด์/ข้อมูลที่ปรากฏกลุ่มค้าปลีก/ไลฟ์สไตล์/ความงาม/อาหาร"
-            " เข้ากับสื่อในห้าง Central Network"
-        ),
-    )
-  if any(
-      k in text
-      for k in [
-          "โรงแรม",
-          "hotel",
-          "ท่องเที่ยว",
-          "travel",
-          "สายการบิน",
-          "airline",
-          "อสังหา",
-          "property",
-          "estate",
-          "ลักชัวรี",
-          "luxury",
-          "จิวเวลรี่",
-          "jewelry",
-          "ทอง",
-          "gold",
-          "บูลเลียน",
-          "bullion",
-          "พรีเมียม",
-          "premium",
-      ]
-  ):
-    return (
-        "The Skyline",
-        (
-            "จับคู่จากคำสำคัญในชื่อแบรนด์/ข้อมูลที่ปรากฏกลุ่มพรีเมียม/ท่องเที่ยว/สินทรัพย์มูลค่าสูง"
-            " เข้ากับสื่อ The Skyline"
-        ),
-    )
-  return (
-      "The 20",
-      (
-          "จับคู่ตามชื่อแบรนด์ระดับองค์กร/ทั่วไป เข้ากับสื่อหลัก The 20"
-          " (กรุณาตรวจสอบในหน้า Preview)"
-      ),
-  )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+      data = json.loads(resp.read().decode("utf-8"))
+      for m in data.get("models", []):
+        if "generateContent" in m.get("supportedGenerationMethods", []):
+          m_name = m.get("name", "").replace("models/", "")
+          if "flash" in m_name.lower():
+            models.append(m_name)
+  except Exception:
+    pass
+
+  models.sort(reverse=True)
+  for fallback_m in [
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+      "gemini-1.5-flash",
+  ]:
+    if fallback_m not in models:
+      models.append(fallback_m)
+  return models
 
 
 def run_ai_smart_match_and_pitch(contact_name, company_name, index_hint=0):
   company_display = company_name or contact_name or "ลูกค้าทั่วไป"
-  rule_media, rule_reason = match_media_by_brand_keywords(
-      f"{contact_name} {company_display}"
-  )
   req_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+  media_keys = list(MEDIA_FOLDERS.keys())
+  default_media = media_keys[index_hint % len(media_keys)]
 
   if not GEMINI_API_KEY:
     return (
-        rule_media,
-        rule_reason,
+        default_media,
+        "ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน st.secrets",
         (
-            f"ขอแนะนำสื่อโฆษณา {rule_media} สำหรับ {company_display}"
-            " เพื่อช่วยสร้างการรับรู้แบรนด์ตามข้อมูลที่มีอยู่ค่ะ"
+            f"[กรุณาตั้งค่า GEMINI_API_KEY เพื่อให้ AI วิเคราะห์แบรนด์"
+            f" {company_display} และแต่งประโยคแนะนำสื่อ]"
         ),
         {
             "timestamp": req_time,
-            "source": "KEYWORD_MATCH",
-            "status": "No API Key",
+            "status": "Missing GEMINI_API_KEY",
+            "brand": company_display,
         },
     )
 
+  candidate_models = get_available_gemini_models()
   media_context = {
       k: v.get("description", "") for k, v in MEDIA_FOLDERS.items()
   }
+
   prompt = (
-      "วิเคราะห์ชื่อแบรนด์และข้อมูลที่มีจริงเพื่อเลือกสื่อ OOH ของ Plan B Media"
-      " ที่เหมาะสมที่สุด 1 รายการ\n"
-      f"ชื่อผู้ติดต่อ: {contact_name or '-'}\n"
-      f"ชื่อบริษัท/แบรนด์: {company_display}\n"
-      f"รายการสื่อที่เลือกได้: {json.dumps(media_context, ensure_ascii=False)}\n"
-      "กติกา:\n"
-      "1. พิจารณาจากชื่อแบรนด์และข้อมูลที่ปรากฏจริงเท่านั้น ห้ามเดาข้อมูลที่ไม่มี\n"
-      "2. ค่า selected_media ต้องตรงกับชื่อคีย์ในรายการสื่อเป๊ะๆ 1 ตัว\n"
-      '3. ตอบกลับเป็น JSON เท่านั้น: {"selected_media": "...", "reason": "...",'
-      ' "pitch": "ข้อความเกริ่นนำ 1-2 ประโยคที่อ้างอิงแบรนด์และสื่อที่เลือก"}'
+      "คุณคือผู้เชี่ยวชาญด้านการวางแผนสื่อ Out-of-Home (OOH) ของ Plan B"
+      " Media\n"
+      "หน้าที่ของคุณคือวิเคราะห์แบรนด์และกลุ่มเป้าหมายของลูกค้า แล้วเลือกสื่อ"
+      " OOH ที่เหมาะสมที่สุด 1 รายการ พร้อมเขียนข้อความเกริ่นนำ (pitch) สั้นๆ"
+      " 1-2 ประโยคที่อ่านลื่นหู เป็นธรรมชาติ และชวนสนใจสำหรับส่งอีเมลหาลูกค้า\n\n"
+      f"ชื่อผู้ติดต่อ: {contact_name or 'ไม่ระบุ'}\n"
+      f"ชื่อแบรนด์/บริษัท: {company_display}\n"
+      "ตัวเลือกสื่อและจุดเด่น:\n"
+      f"{json.dumps(media_context, ensure_ascii=False, indent=2)}\n\n"
+      "เงื่อนไขสำคัญ:\n"
+      f"- selected_media ต้องเลือกจากคีย์เหล่านี้เท่านั้น: {media_keys}\n"
+      "- reason อธิบายเหตุผลสั้นๆ กระชับ ว่าทำไมสื่อนี้ถึงเหมาะกับแบรนด์นี้\n"
+      "- pitch แต่งประโยคเกริ่นนำใหม่ให้เหมาะกับแบรนด์โดยเฉพาะ"
+      " ห้ามใช้คำว่า 'ตามข้อมูลที่มีอยู่'\n"
+      "- ตอบกลับเป็น JSON เท่านั้น รูปแบบ:\n"
+      '{"selected_media": "ชื่อสื่อ", "reason": "เหตุผล", "pitch":'
+      ' "ข้อความเกริ่นนำ"}'
   )
 
-  model_candidates = ["gemini-2.5-flash", "gemini-2.0-flash"]
   last_error = "Unknown Error"
-
-  for model_name in model_candidates:
+  for model_name in candidate_models[:5]:
     try:
       url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
       headers = {
@@ -674,7 +598,7 @@ def run_ai_smart_match_and_pitch(contact_name, company_name, index_hint=0):
           "contents": [{"parts": [{"text": prompt}]}],
           "generationConfig": {
               "response_mime_type": "application/json",
-              "temperature": 0.2,
+              "temperature": 0.7,
           },
       }
       req = urllib.request.Request(
@@ -683,27 +607,33 @@ def run_ai_smart_match_and_pitch(contact_name, company_name, index_hint=0):
           headers=headers,
           method="POST",
       )
-      with urllib.request.urlopen(req, timeout=20) as response:
+      with urllib.request.urlopen(req, timeout=25) as response:
         http_code = response.getcode()
         raw_response_str = response.read().decode("utf-8")
         raw_json_obj = json.loads(raw_response_str)
-        res_json = json.loads(
-            raw_json_obj["candidates"][0]["content"]["parts"][0]["text"]
-        )
-        s_media = res_json.get("selected_media", rule_media).strip()
-        if s_media not in MEDIA_FOLDERS:
-          s_media = rule_media
+        raw_text = raw_json_obj["candidates"][0]["content"]["parts"][0]["text"]
+        res_json = json.loads(raw_text)
 
-        reason = res_json.get("reason", "").strip() or rule_reason
-        pitch = (
-            res_json.get("pitch", "").strip()
-            or f"ขอแนะนำสื่อ {s_media} สำหรับ {company_display} ค่ะ"
-        )
+        s_media = str(res_json.get("selected_media", default_media)).strip()
+        if s_media not in MEDIA_FOLDERS:
+          matched_key = next(
+              (k for k in MEDIA_FOLDERS if k.lower() in s_media.lower()), None
+          )
+          s_media = matched_key or default_media
+
+        reason = str(res_json.get("reason", "")).strip()
+        pitch = str(res_json.get("pitch", "")).strip()
+
+        if not pitch:
+          pitch = (
+              f"ขอแนะนำสื่อ {s_media} ที่ช่วยเสริมภาพลักษณ์และการเข้าถึงกลุ่มเป้าหมายของ"
+              f" {company_display} ได้อย่างโดดเด่นค่ะ"
+          )
 
         audit_evidence = {
             "timestamp": req_time,
             "http_status": http_code,
-            "status_text": f"HTTP {http_code} OK (Success)",
+            "status_text": f"HTTP {http_code} OK (AI Generated)",
             "model_used": model_name,
             "raw_google_response": raw_json_obj,
         }
@@ -713,16 +643,17 @@ def run_ai_smart_match_and_pitch(contact_name, company_name, index_hint=0):
       continue
 
   return (
-      rule_media,
-      f"{rule_reason} (ใช้ผลจับคู่จากชื่อแบรนด์เมื่อเรียก API ไม่สำเร็จ)",
+      default_media,
+      f"เรียก Gemini API ไม่สำเร็จ ({last_error})",
       (
-          f"ขอแนะนำสื่อโฆษณา {rule_media} สำหรับ {company_display}"
-          " เพื่อช่วยสร้างการรับรู้แบรนด์ตามข้อมูลที่มีอยู่ค่ะ"
+          f"[AI ไม่สามารถสร้างข้อความได้ชั่วคราว: {last_error} —"
+          " สามารถแก้ไขข้อความในช่องด้านบนได้โดยตรงค่ะ]"
       ),
       {
           "timestamp": req_time,
-          "source": "KEYWORD_MATCH",
-          "status": f"API Fallback: {last_error}",
+          "status": "API Error",
+          "error": last_error,
+          "checked_models": candidate_models[:5],
       },
   )
 
@@ -844,6 +775,8 @@ if st.session_state.active_step == 1:
             {"ส่งอีเมล?": True, "ที่มา": "Google Sheets", **row.to_dict()}
             for _, row in df.iterrows()
         ]
+        st.session_state.ai_results = {}
+        st.session_state.raw_api_logs = {}
         st.session_state.editor_key += 1
         st.session_state.sheet_loaded_msg = (
             f"✅ ดึงรายชื่อสำเร็จ {len(st.session_state.recipients)} รายชื่อ!"
@@ -930,7 +863,7 @@ elif st.session_state.active_step == 2:
   else:
     if "1️⃣" in app_mode:
       if st.button(
-          "🤖 วิเคราะห์ & จับคู่สื่อจากชื่อแบรนด์ให้ทุกแบรนด์พร้อมกัน",
+          "🤖 ให้ AI วิเคราะห์ & เลือกสื่อ OOH ให้ทุกแบรนด์พร้อมกัน",
           type="primary",
       ):
         for idx, target in enumerate(selected_targets):
@@ -945,11 +878,11 @@ elif st.session_state.active_step == 2:
               "pitch": p_pitch,
           }
           st.session_state.raw_api_logs[email_k] = raw_log
-        st.success("✅ ประมวลผลเรียบร้อยแล้วค่ะ!")
+        st.success("✅ AI ประมวลผลเรียบร้อยแล้วค่ะ!")
 
     if st.session_state.raw_api_logs:
       with st.expander(
-          "🔍 [Evidence for Audit] Real-time Gemini API / Matching Log",
+          "🔍 [Evidence for Audit] Real-time Gemini API JSON Output Response",
           expanded=False,
       ):
         st.json(st.session_state.raw_api_logs)
@@ -986,12 +919,13 @@ elif st.session_state.active_step == 2:
         )
         res_item["media"] = chosen_media
         res_item["pitch"] = st.text_area(
-            f"[{idx}] {brand_disp} — ข้อความเกริ่นนำ",
+            f"[{idx}] {brand_disp} — ข้อความเกริ่นนำ (AI)",
             value=res_item["pitch"],
             height=70,
             key=f"pitch_txt_{idx}_{email_key}",
         )
-        st.caption(f"เหตุผล: {res_item['reason']}")
+        if res_item.get("reason"):
+          st.caption(f"เหตุผลจาก AI: {res_item['reason']}")
         card_html = build_new_media_card_html(
             media_key=chosen_media,
             greeting_name=greeting_name,
